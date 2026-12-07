@@ -1,0 +1,1178 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>诗词闯关｜完整增强版</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+    html, body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px;
+      overflow: hidden;
+    }
+    .container-wrap {
+      width: min(100vw, 430px);
+      height: calc(min(100vw, 430px) * 16 / 9);
+      border-radius: 22px;
+      overflow: hidden;
+      position: relative;
+    }
+    .wrap {
+      width: 100%;
+      height: 100%;
+      padding: 24px 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+    }
+    .title {
+      text-align: center;
+      font-size: 26px;
+      margin-bottom: 6px;
+    }
+    .progress-info {
+      text-align: center;
+      margin-bottom: 8px;
+    }
+    .sub-title {
+      text-align: center;
+      font-size: 16px;
+      margin-bottom: 10px;
+    }
+    .start-area {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+    }
+    .style-select-row {
+      width: 100%;
+    }
+    .style-label {
+      text-align: center;
+      display: block;
+      margin-bottom: 8px;
+    }
+    .style-list {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .style-item {
+      padding: 7px 9px;
+      border-radius: 7px;
+      font-size: 13px;
+      cursor: pointer;
+      border: 1px solid transparent;
+    }
+    .style-item.active {
+      border: 2px solid var(--accent);
+    }
+    .switch-group {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .switch-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      font-size: 17px;
+    }
+    .switch {
+      width: 48px;
+      height: 26px;
+      border-radius: 13px;
+      background: #685848;
+      position: relative;
+      cursor: pointer;
+    }
+    .switch.on {
+      background: var(--accent);
+    }
+    .switch::after {
+      content: "";
+      position: absolute;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #fff;
+      top: 2px;
+      left: 2px;
+      transition: 0.22s ease;
+    }
+    .switch.on::after {
+      left: 24px;
+    }
+    .btn-start, .btn-mgr, .btn-wrong {
+      padding: 14px 22px;
+      border: none;
+      border-radius: 12px;
+      font-size: 20px;
+      cursor: pointer;
+    }
+    .btn-mgr {
+      background: #7c5c3c;
+      color: #fff;
+    }
+    .btn-wrong {
+      background: #c0392b;
+      color: #fff;
+    }
+    .question-box {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+    .q-text {
+      font-size: 22px;
+      line-height: 1.7;
+      margin-bottom: 18px;
+      text-align: center;
+    }
+    .option {
+      padding: 15px 14px;
+      margin: 9px 0;
+      border-radius: 11px;
+      text-align: center;
+      font-size: 18px;
+      cursor: pointer;
+      transition: 0.25s;
+    }
+    .info-area {
+      text-align: center;
+      margin-top: 14px;
+      min-height: 48px;
+    }
+    .countdown-text {
+      font-size: 36px;
+      font-weight: bold;
+      color: #ffd700;
+      text-shadow: 0 0 6px rgba(255, 215, 0, 0.6);
+    }
+    .tip {
+      font-size: 19px;
+    }
+    .btn-next {
+      margin-top: 12px;
+      padding: 13px;
+      border: none;
+      border-radius: 9px;
+      font-size: 18px;
+      cursor: pointer;
+    }
+    .result {
+      text-align: center;
+      padding: 36px 10px;
+      display: none;
+    }
+    .result h3 {
+      font-size: 28px;
+      margin-bottom: 16px;
+    }
+    .result p {
+      font-size: 16px;
+      margin-bottom: 6px;
+    }
+    .replay {
+      margin-top: 24px;
+      padding: 12px 20px;
+      border: none;
+      border-radius: 8px;
+      font-size: 18px;
+      cursor: pointer;
+    }
+    .particle {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 10;
+    }
+    .particle.firework {
+      box-shadow: 0 0 8px currentColor;
+    }
+    .mask {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 99;
+    }
+    .edit-panel, .wrong-panel {
+      width: min(94vw, 400px);
+      max-height: 86vh;
+      overflow-y: auto;
+      border-radius: 16px;
+      padding: 16px;
+      background: #fff;
+      color: #222;
+    }
+    .panel-title {
+      font-size: 22px;
+      font-weight: bold;
+      margin-bottom: 12px;
+      text-align: center;
+    }
+    .row-item {
+      border: 1px solid #ccc;
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+    .row-item strong {
+      font-size: 15px;
+    }
+    .form-line {
+      margin-bottom: 9px;
+    }
+    .form-line label {
+      display: block;
+      font-size: 14px;
+      margin-bottom: 3px;
+    }
+    .form-line input {
+      width: 100%;
+      padding: 8px;
+      border: 1px solid #bbb;
+      border-radius: 7px;
+      font-size: 15px;
+    }
+    .btn-group {
+      display: flex;
+      gap: 7px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+    }
+    .btn-group button {
+      padding: 9px 11px;
+      border: none;
+      border-radius: 8px;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .bottom-bar {
+      display: flex;
+      gap: 7px;
+      flex-wrap: wrap;
+      margin-top: 14px;
+    }
+    .file-label {
+      padding: 9px 11px;
+      background: #449944;
+      color: white;
+      border-radius: 8px;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    #fileInput {
+      display: none;
+    }
+    .empty-wrong {
+      text-align: center;
+      color: #888;
+      padding: 20px 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="container-wrap">
+    <div class="wrap">
+      <div>
+        <div class="title">诗词闯关</div>
+        <div class="progress-info" id="progress"></div>
+        <div class="sub-title">完整增强版</div>
+      </div>
+
+      <div class="start-area" id="startWrap">
+        <div class="style-select-row">
+          <div class="style-label">选择样式</div>
+          <div class="style-list" id="styleList"></div>
+        </div>
+        <div class="switch-group">
+          <div class="switch-row">
+            <div class="switch" id="readSwitch"></div>
+            <span>题干朗读</span>
+          </div>
+          <div class="switch-row">
+            <div class="switch" id="autoSwitch"></div>
+            <span>自动闯关</span>
+          </div>
+          <div class="switch-row">
+            <div class="switch" id="musicSwitch"></div>
+            <span>背景音乐</span>
+          </div>
+          <div class="switch-row">
+            <div class="switch" id="shuffleSwitch"></div>
+            <span>打乱顺序</span>
+          </div>
+        </div>
+        <button class="btn-start" id="startBtn">开始闯关</button>
+        <button class="btn-mgr" id="mgrBtn">题库维护</button>
+        <button class="btn-wrong" id="wrongBtn">错题本</button>
+      </div>
+
+      <div class="question-box" id="box" style="display:none;">
+        <div class="q-text" id="q"></div>
+        <div id="opts"></div>
+        <div class="info-area">
+          <span class="countdown-text" id="countText"></span>
+          <span class="tip" id="tip"></span>
+        </div>
+        <button class="btn-next" id="next">下一题</button>
+      </div>
+
+      <div class="result" id="res">
+        <h3 id="resTitle">闯关完成！</h3>
+        <p id="scoreText"></p>
+        <p id="wrongStat"></p>
+        <button class="replay" id="restart">重新闯关</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 题库维护弹窗 -->
+  <div class="mask" id="mask">
+    <div class="edit-panel">
+      <div class="panel-title">题库维护</div>
+      <div id="listBox"></div>
+      <div class="form-line">
+        <label>题干</label>
+        <input id="inpQ" placeholder="输入题目">
+      </div>
+      <div class="form-line">
+        <label>选项 A</label>
+        <input id="inp0">
+      </div>
+      <div class="form-line">
+        <label>选项 B</label>
+        <input id="inp1">
+      </div>
+      <div class="form-line">
+        <label>选项 C</label>
+        <input id="inp2">
+      </div>
+      <div class="form-line">
+        <label>正确索引（0/1/2）</label>
+        <input id="inpAns">
+      </div>
+      <div class="btn-group">
+        <button id="addRow">新增题目</button>
+        <button id="saveEdit">保存修改</button>
+      </div>
+      <div class="bottom-bar">
+        <label class="file-label" for="fileInput">导入 JSON</label>
+        <input id="fileInput" type="file" accept=".json">
+        <button id="exportBtn">导出题库</button>
+        <button id="resetBtn">恢复默认</button>
+        <button id="closeMask">关闭</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 错题本弹窗 -->
+  <div class="mask" id="wrongMask">
+    <div class="wrong-panel">
+      <div class="panel-title">错题本</div>
+      <div id="wrongList"></div>
+      <div class="btn-group">
+        <button id="clearWrong">清空错题</button>
+        <button id="closeWrong">关闭</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const DEFAULT_DATA = [
+      {
+        q: "绿蚁新醅酒，________",
+        opts: ["红泥小火炉", "风雪夜归人", "把酒话桑麻"],
+        ans: 0
+      },
+      {
+        q: "晚来天欲雪，________",
+        opts: ["寒灯独夜人", "能饮一杯无", "空山新雨后"],
+        ans: 1
+      },
+      {
+        q: "《问刘十九》作者是？",
+        opts: ["李白", "白居易", "王维"],
+        ans: 1
+      },
+      {
+        q: "“绿蚁”指的是？",
+        opts: ["绿色蚂蚁", "酒上的泡沫", "绿茶"],
+        ans: 1
+      },
+      {
+        q: "这首诗是什么季节的意境？",
+        opts: ["春", "夏", "冬"],
+        ans: 2
+      },
+      {
+        q: "“红泥小火炉”用来做什么？",
+        opts: ["取暖温酒", "做饭炒菜", "焚香"],
+        ans: 0
+      },
+      {
+        q: "刘十九是作者的？",
+        opts: ["亲人", "朋友", "学生"],
+        ans: 1
+      },
+      {
+        q: "“能饮一杯无”里“无”的意思是？",
+        opts: ["没有", "吗", "不要"],
+        ans: 1
+      }
+    ];
+
+    const styleConfig = [
+      {
+        name: "经典默认",
+        css: `
+          :root{
+            --bg-body:linear-gradient(180deg,#2c3e50,#4a6278);
+            --bg-wrap:linear-gradient(180deg,rgba(25,35,50,0.92),rgba(40,55,75,0.92));
+            --border-wrap:#b89468;
+            --text-main:#f8f4e8;
+            --text-light:#c9b28a;
+            --accent:#b89468;
+            --opt-border:#8a7554;
+            --opt-bg:rgba(255,255,255,0.04);
+            --right-bg:#2c5f3f;
+            --right-border:#47b875;
+            --wrong-bg:#6b2c2c;
+            --wrong-border:#d45c5c;
+            --particle-success:#47b875;
+            --particle-fail:#d45c5c;
+            --font:"KaiTi","STKaiti","Microsoft YaHei",serif;
+          }
+        `
+      },
+      {
+        name: "国风雅致",
+        css: `
+          :root{
+            --bg-body:linear-gradient(180deg,#f4ecd8,#e6d5b4);
+            --bg-wrap:linear-gradient(180deg,rgba(255,250,235,0.96),rgba(248,240,220,0.96));
+            --border-wrap:#b59460;
+            --text-main:#3b3328;
+            --text-light:#8a6d3b;
+            --accent:#b59460;
+            --opt-border:#c7b48c;
+            --opt-bg:rgba(255,250,235,0.7);
+            --right-bg:#a9b58a;
+            --right-border:#6f8a54;
+            --wrong-bg:#c99084;
+            --wrong-border:#a15647;
+            --particle-success:#6f8a54;
+            --particle-fail:#a15647;
+            --font:"KaiTi","STKaiti",serif;
+          }
+        `
+      },
+      {
+        name: "深夜雪夜",
+        css: `
+          :root{
+            --bg-body:linear-gradient(180deg,#0f1a2b,#1b2a44);
+            --bg-wrap:linear-gradient(180deg,rgba(20,32,54,0.92),rgba(30,48,80,0.92));
+            --border-wrap:rgba(255,200,140,0.35);
+            --text-main:#e7eefb;
+            --text-light:#9fb3d4;
+            --accent:#ffb570;
+            --opt-border:#45608a;
+            --opt-bg:rgba(255,255,255,0.04);
+            --right-bg:#3f7a54;
+            --right-border:#6fc38a;
+            --wrong-bg:#7a3f3f;
+            --wrong-border:#d1746a;
+            --particle-success:#6fc38a;
+            --particle-fail:#d1746a;
+            --font:"KaiTi",serif;
+          }
+          body::before{
+            content:"";position:fixed;inset:0;opacity:0.4;
+            background-image:radial-gradient(2px 2px at 10% 20%,#fff,transparent),
+            radial-gradient(1px 1px at 30% 70%,#fff,transparent),
+            radial-gradient(1px 1px at 50% 40%,#bcd,transparent),
+            radial-gradient(2px 2px at 70% 80%,#fff,transparent),
+            radial-gradient(1px 1px at 90% 30%,#fff,transparent);
+            background-size:600px 600px;
+            pointer-events:none;
+          }
+        `
+      },
+      {
+        name: "喜庆锦鲤",
+        css: `
+          :root{
+            --bg-body:linear-gradient(180deg,#7a1f1f,#a31c1c);
+            --bg-wrap:linear-gradient(180deg,rgba(160,20,20,0.92),rgba(120,10,10,0.92));
+            --border-wrap:#ffd24d;
+            --text-main:#fff;
+            --text-light:#ffd9a8;
+            --accent:#ffd24d;
+            --opt-border:#ffd24d;
+            --opt-bg:rgba(255,255,255,0.06);
+            --right-bg:#ffd24d;
+            --right-border:#fff;
+            --wrong-bg:#4a0f0f;
+            --wrong-border:#ff7070;
+            --particle-success:#ffd24d;
+            --particle-fail:#ff7070;
+            --font:"KaiTi",serif;
+          }
+        `
+      },
+      {
+        name: "极简科技",
+        css: `
+          :root{
+            --bg-body:linear-gradient(180deg,#121826,#1f2a44);
+            --bg-wrap:linear-gradient(180deg,rgba(28,40,64,0.92),rgba(36,54,84,0.92));
+            --border-wrap:rgba(120,200,255,0.35);
+            --text-main:#e8f1ff;
+            --text-light:#9fb3d4;
+            --accent:#7cc7ff;
+            --opt-border:#3a5078;
+            --opt-bg:rgba(255,255,255,0.04);
+            --right-bg:rgba(110,220,160,0.18);
+            --right-border:#6edca0;
+            --wrong-bg:rgba(220,110,110,0.18);
+            --wrong-border:#e56b6b;
+            --particle-success:#6edca0;
+            --particle-fail:#e56b6b;
+            --font:"Microsoft YaHei",sans-serif;
+          }
+        `
+      }
+    ];
+
+    function loadData() {
+      let raw = localStorage.getItem("quizData");
+      if (!raw) {
+        localStorage.setItem("quizData", JSON.stringify(DEFAULT_DATA));
+      }
+      return JSON.parse(localStorage.getItem("quizData"));
+    }
+    function saveData(arr) {
+      localStorage.setItem("quizData", JSON.stringify(arr));
+    }
+    function resetDefault() {
+      saveData(DEFAULT_DATA);
+      renderList();
+    }
+    function exportFile() {
+      const data = loadData();
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "闯关题库.json";
+      a.click();
+    }
+    function importFile(file) {
+      const fr = new FileReader();
+      fr.onload = () => {
+        try {
+          const arr = JSON.parse(fr.result);
+          if (!Array.isArray(arr)) {
+            alert("题库必须是数组格式！");
+            return;
+          }
+          saveData(arr);
+          renderList();
+          alert("导入成功！");
+        } catch {
+          alert("文件解析失败！");
+        }
+      };
+      fr.readAsText(file);
+    }
+
+    let quizList = loadData();
+    let editIdx = null;
+
+    const mask = document.getElementById("mask");
+    const listBox = document.getElementById("listBox");
+    const inpQ = document.getElementById("inpQ");
+    const inp0 = document.getElementById("inp0");
+    const inp1 = document.getElementById("inp1");
+    const inp2 = document.getElementById("inp2");
+    const inpAns = document.getElementById("inpAns");
+    const addRow = document.getElementById("addRow");
+    const saveEdit = document.getElementById("saveEdit");
+    const exportBtn = document.getElementById("exportBtn");
+    const fileInput = document.getElementById("fileInput");
+    const resetBtn = document.getElementById("resetBtn");
+    const closeMask = document.getElementById("closeMask");
+    const mgrBtn = document.getElementById("mgrBtn");
+
+    function clearForm() {
+      inpQ.value = "";
+      inp0.value = "";
+      inp1.value = "";
+      inp2.value = "";
+      inpAns.value = "";
+      editIdx = null;
+    }
+    function fillForm(item, idx) {
+      inpQ.value = item.q;
+      inp0.value = item.opts[0] || "";
+      inp1.value = item.opts[1] || "";
+      inp2.value = item.opts[2] || "";
+      inpAns.value = item.ans;
+      editIdx = idx;
+    }
+    function readForm() {
+      return {
+        q: inpQ.value.trim(),
+        opts: [inp0.value.trim(), inp1.value.trim(), inp2.value.trim()],
+        ans: Number(inpAns.value)
+      };
+    }
+    function renderList() {
+      quizList = loadData();
+      listBox.innerHTML = "";
+      quizList.forEach((item, i) => {
+        const div = document.createElement("div");
+        div.className = "row-item";
+        div.innerHTML = `<strong>第 ${i + 1} 题</strong><br/>题干：${item.q}<br/>A：${item.opts[0]}<br/>B：${item.opts[1]}<br/>C：${item.opts[2]}<br/>正确：${item.ans}`;
+        const btns = document.createElement("div");
+        btns.style.marginTop = "8px";
+        btns.style.display = "flex";
+        btns.style.gap = "6px";
+        const eBtn = document.createElement("button");
+        eBtn.innerText = "编辑";
+        eBtn.onclick = () => {
+          fillForm(item, i);
+        };
+        const dBtn = document.createElement("button");
+        dBtn.innerText = "删除";
+        dBtn.onclick = () => {
+          quizList.splice(i, 1);
+          saveData(quizList);
+          renderList();
+        };
+        btns.appendChild(eBtn);
+        btns.appendChild(dBtn);
+        div.appendChild(btns);
+        listBox.appendChild(div);
+      });
+    }
+    function openMask() {
+      mask.style.display = "flex";
+      renderList();
+    }
+    function closeMaskFn() {
+      mask.style.display = "none";
+      clearForm();
+    }
+    function commitItem() {
+      const it = readForm();
+      if (!it.q || isNaN(it.ans)) {
+        alert("题干、正确索引不能为空！");
+        return;
+      }
+      if (editIdx === null) {
+        quizList.push(it);
+      } else {
+        quizList[editIdx] = it;
+      }
+      saveData(quizList);
+      renderList();
+      clearForm();
+      alert("保存成功！");
+    }
+
+    mgrBtn.onclick = openMask;
+    closeMask.onclick = closeMaskFn;
+    addRow.onclick = () => {
+      clearForm();
+    };
+    saveEdit.onclick = commitItem;
+    exportBtn.onclick = exportFile;
+    resetBtn.onclick = () => {
+      if (confirm("确定恢复默认题库吗？原有数据清空！")) {
+        resetDefault();
+      }
+    };
+    fileInput.onchange = (ev) => {
+      const f = ev.target.files[0];
+      if (f) importFile(f);
+    };
+
+    let currentStyleIndex = Number(localStorage.getItem("styleIdx") || 0);
+    let readOn = localStorage.getItem("readOn") === "true";
+    let autoOn = localStorage.getItem("autoOn") === "true";
+    let musicOn = localStorage.getItem("musicOn") === "true";
+    let shuffleOn = localStorage.getItem("shuffleOn") === "true";
+
+    function saveSetting() {
+      localStorage.setItem("styleIdx", currentStyleIndex);
+      localStorage.setItem("readOn", readOn);
+      localStorage.setItem("autoOn", autoOn);
+      localStorage.setItem("musicOn", musicOn);
+      localStorage.setItem("shuffleOn", shuffleOn);
+    }
+
+    function applyStyle(idx) {
+      currentStyleIndex = idx;
+      saveSetting();
+      const s = styleConfig[idx];
+      let styleEl = document.getElementById("dynamic-theme");
+      if (!styleEl) {
+        styleEl = document.createElement("style");
+        styleEl.id = "dynamic-theme";
+        document.head.appendChild(styleEl);
+      }
+      styleEl.textContent = s.css;
+      document.body.style.background = "var(--bg-body)";
+      document.body.style.color = "var(--text-main)";
+      document.body.style.fontFamily = "var(--font)";
+      const wrapDom = document.querySelector(".wrap");
+      wrapDom.style.background = "var(--bg-wrap)";
+      wrapDom.style.border = "1px solid var(--border-wrap)";
+      document.querySelectorAll(".style-item").forEach((el, i) => {
+        el.classList.toggle("active", i === idx);
+      });
+    }
+
+    const styleListEl = document.getElementById("styleList");
+    styleConfig.forEach((item, idx) => {
+      const div = document.createElement("div");
+      div.className = "style-item";
+      div.textContent = item.name;
+      div.style.background = "var(--opt-bg)";
+      div.style.color = "var(--text-main)";
+      div.style.borderColor = "var(--opt-border)";
+      div.onclick = () => applyStyle(idx);
+      styleListEl.appendChild(div);
+    });
+    applyStyle(currentStyleIndex);
+
+    let idx = 0;
+    let score = 0;
+    let answered = false;
+    let autoFlow = false;
+    let timer = null;
+    let runList = [];
+    let wrongMap = JSON.parse(localStorage.getItem("wrongMap") || "{}");
+
+    const wrap = document.querySelector(".wrap");
+    const qEl = document.getElementById("q");
+    const optsEl = document.getElementById("opts");
+    const tipEl = document.getElementById("tip");
+    const countTextEl = document.getElementById("countText");
+    const nextBtn = document.getElementById("next");
+    const boxEl = document.getElementById("box");
+    const resEl = document.getElementById("res");
+    const scoreEl = document.getElementById("scoreText");
+    const wrongStat = document.getElementById("wrongStat");
+    const resTitleEl = document.getElementById("resTitle");
+    const restartBtn = document.getElementById("restart");
+    const progressEl = document.getElementById("progress");
+    const startWrap = document.getElementById("startWrap");
+    const startBtn = document.getElementById("startBtn");
+    const readSwitch = document.getElementById("readSwitch");
+    const autoSwitch = document.getElementById("autoSwitch");
+    const musicSwitch = document.getElementById("musicSwitch");
+    const shuffleSwitch = document.getElementById("shuffleSwitch");
+
+    function renderSwitchUI() {
+      readSwitch.classList.toggle("on", readOn);
+      autoSwitch.classList.toggle("on", autoOn);
+      musicSwitch.classList.toggle("on", musicOn);
+      shuffleSwitch.classList.toggle("on", shuffleOn);
+    }
+    renderSwitchUI();
+
+    function bindToggle(el, keyName) {
+      function toggle() {
+        if (keyName === "read") readOn = !readOn;
+        else if (keyName === "auto") autoOn = !autoOn;
+        else if (keyName === "music") {
+          musicOn = !musicOn;
+          if (musicOn) bgmOn(); else bgmOff();
+        }
+        else if (keyName === "shuffle") shuffleOn = !shuffleOn;
+        saveSetting();
+        renderSwitchUI();
+      }
+      el.addEventListener("click", toggle);
+      el.addEventListener("touchend", function (e) {
+        e.preventDefault();
+        toggle();
+      });
+    }
+    bindToggle(readSwitch, "read");
+    bindToggle(autoSwitch, "auto");
+    bindToggle(musicSwitch, "music");
+    bindToggle(shuffleSwitch, "shuffle");
+
+    let audioCtx = null;
+    let bgmInterval = null;
+    function bgmOn() {
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === "suspended") audioCtx.resume();
+        const notes = [261.63, 293.66, 329.63, 349.23, 392.00, 440.00, 493.88, 523.25];
+        let i = 0;
+        bgmInterval = setInterval(() => {
+          if (!musicOn || !audioCtx) return;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = "sine";
+          osc.frequency.value = notes[i % notes.length];
+          gain.gain.value = 0.05;
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start();
+          gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.6);
+          osc.stop(audioCtx.currentTime + 0.6);
+          i++;
+        }, 600);
+      } catch (e) {}
+    }
+    function bgmOff() {
+      if (bgmInterval) {
+        clearInterval(bgmInterval);
+        bgmInterval = null;
+      }
+    }
+
+    function playTone(freq, duration, type = "sine") {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.value = freq;
+        gain.gain.value = 0.15;
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+        osc.stop(ctx.currentTime + duration);
+      } catch (e) {}
+    }
+    function playDi() { playTone(880, 0.1); }
+    function playSuccess() {
+      playTone(523, 0.12);
+      setTimeout(() => playTone(659, 0.12), 120);
+      setTimeout(() => playTone(784, 0.18), 240);
+    }
+    function playFail() {
+      playTone(220, 0.18, "sawtooth");
+      setTimeout(() => playTone(180, 0.22, "sawtooth"), 180);
+    }
+    function playCelebrate() {
+      [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => playTone(f, 0.2), i * 120));
+    }
+
+    function speakText(txt) {
+      if (!readOn) return;
+      if (!window.speechSynthesis) return;
+      const utter = new SpeechSynthesisUtterance(txt);
+      utter.lang = "zh-CN";
+      speechSynthesis.speak(utter);
+      return utter;
+    }
+
+    function createParticles(type, x, y) {
+      const count = 24;
+      const s = styleConfig[currentStyleIndex];
+      const successColor = s.css.match(/--particle-success:#([^;]+)/)[1];
+      const failColor = s.css.match(/--particle-fail:#([^;]+)/)[1];
+      for (let i = 0; i < count; i++) {
+        const p = document.createElement("div");
+        p.className = "particle";
+        p.style.background = type === "success" ? `#${successColor}` : `#${failColor}`;
+        p.style.boxShadow = `0 0 10px ${p.style.background}`;
+        wrap.appendChild(p);
+        const angle = (Math.PI * 2 * i) / count;
+        const velocity = 80 + Math.random() * 60;
+        const dx = Math.cos(angle) * velocity;
+        const dy = Math.sin(angle) * velocity;
+        p.style.left = x + "px";
+        p.style.top = y + "px";
+        p.animate([
+          { transform: "translate(-50%, -50%) scale(1)", opacity: 1 },
+          { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(0.2)`, opacity: 0 }
+        ], {
+          duration: 700 + Math.random() * 200,
+          easing: "cubic-bezier(.1,.8,.2,1)"
+        }).onfinish = () => p.remove();
+      }
+    }
+    function fireworkCelebrate() {
+      const colors = ["#ffd766", "#ff7777", "#77dd99", "#88bbff"];
+      const cx = wrap.offsetWidth / 2;
+      const cy = wrap.offsetHeight / 2;
+      for (let burst = 0; burst < 3; burst++) {
+        setTimeout(() => {
+          const color = colors[Math.floor(Math.random() * colors.length)];
+          const count = 36;
+          for (let i = 0; i < count; i++) {
+            const p = document.createElement("div");
+            p.className = "particle firework";
+            p.style.background = color;
+            p.style.color = color;
+            wrap.appendChild(p);
+            const angle = (Math.PI * 2 * i) / count;
+            const velocity = 100 + Math.random() * 80;
+            const dx = Math.cos(angle) * velocity;
+            const dy = Math.sin(angle) * velocity;
+            p.style.left = cx + "px";
+            p.style.top = cy + "px";
+            p.animate([
+              { transform: "translate(-50%, -50%) scale(1)", opacity: 1 },
+              { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(0.1)`, opacity: 0 }
+            ], {
+              duration: 900,
+              easing: "ease-out"
+            }).onfinish = () => p.remove();
+          }
+        }, burst * 250);
+      }
+    }
+
+    function clearTimer() {
+      if (timer) clearTimeout(timer);
+      timer = null;
+    }
+
+    function shuffleArray(arr) {
+      const a = arr.slice();
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function render() {
+      clearTimer();
+      answered = false;
+      nextBtn.style.display = "block";
+      tipEl.textContent = "";
+      countTextEl.textContent = "";
+      const cur = runList[idx];
+      progressEl.textContent = `第 ${idx + 1} / ${runList.length} 题`;
+      qEl.textContent = cur.q;
+      optsEl.innerHTML = "";
+
+      cur.opts.forEach((text, i) => {
+        const div = document.createElement("div");
+        div.className = "option";
+        div.textContent = text;
+        div.style.border = "1px solid var(--opt-border)";
+        div.style.background = "var(--opt-bg)";
+        div.style.color = "var(--text-main)";
+        div.onclick = () => select(i, cur.ans, div);
+        div.addEventListener("touchend", function (e) {
+          e.preventDefault();
+          select(i, cur.ans, div);
+        });
+        optsEl.appendChild(div);
+      });
+
+      const utterIns = speakText(cur.q);
+      if (autoFlow) {
+        function startCountdown() {
+          let c = 3;
+          function countDown() {
+            if (c > 0) {
+              countTextEl.textContent = c;
+              playDi();
+              c--;
+              timer = setTimeout(countDown, 1000);
+            } else {
+              countTextEl.textContent = "";
+              autoAnswer();
+            }
+          }
+          countDown();
+        }
+        if (utterIns) {
+          utterIns.onend = () => {
+            startCountdown();
+          };
+        } else {
+          startCountdown();
+        }
+      }
+    }
+
+    function select(i, correct, dom) {
+      if (answered) return;
+      answered = true;
+      clearTimer();
+      countTextEl.textContent = "";
+      const allOpts = optsEl.querySelectorAll(".option");
+      const rect = dom.getBoundingClientRect();
+      const wrapRect = wrap.getBoundingClientRect();
+      const px = rect.left - wrapRect.left + rect.width / 2;
+      const py = rect.top - wrapRect.top + rect.height / 2;
+      const cur = runList[idx];
+
+      if (i === correct) {
+        score++;
+        dom.style.background = "var(--right-bg)";
+        dom.style.borderColor = "var(--right-border)";
+        dom.style.color = "#fff";
+        tipEl.textContent = "✅回答正确！";
+        playSuccess();
+        createParticles("success", px, py);
+      } else {
+        dom.style.background = "var(--wrong-bg)";
+        dom.style.borderColor = "var(--wrong-border)";
+        dom.style.color = "#fff";
+        allOpts[correct].style.background = "var(--right-bg)";
+        allOpts[correct].style.borderColor = "var(--right-border)";
+        allOpts[correct].style.color = "#fff";
+        tipEl.textContent = "❌答错啦，看正确答案";
+        playFail();
+        createParticles("fail", px, py);
+
+        const key = `${cur.q}||${cur.opts.join("||")}`;
+        if (!wrongMap[key]) {
+          wrongMap[key] = {
+            q: cur.q,
+            opts: cur.opts,
+            ans: cur.ans,
+            wrongCount: 0
+          };
+        }
+        wrongMap[key].wrongCount++;
+        localStorage.setItem("wrongMap", JSON.stringify(wrongMap));
+      }
+
+      if (autoFlow) {
+        timer = setTimeout(() => {
+          goNext();
+        }, 3000);
+      }
+    }
+
+    function autoAnswer() {
+      if (answered) return;
+      const cur = runList[idx];
+      const allOpts = optsEl.querySelectorAll(".option");
+      const target = allOpts[cur.ans];
+      select(cur.ans, cur.ans, target);
+    }
+
+    function goNext() {
+      clearTimer();
+      idx++;
+      if (idx >= runList.length) {
+        showResult();
+      } else {
+        render();
+      }
+    }
+
+    function showResult() {
+      autoFlow = false;
+      clearTimer();
+      boxEl.style.display = "none";
+      resEl.style.display = "block";
+      if (score === runList.length) {
+        resTitleEl.textContent = "🎉恭喜全部答对！";
+        playCelebrate();
+        fireworkCelebrate();
+      } else {
+        resTitleEl.textContent = "闯关完成！";
+      }
+      scoreEl.textContent = `一共答对 ${score} / ${runList.length} 题`;
+      wrongStat.textContent = `错题本已记录 ${Object.keys(wrongMap).length} 道题`;
+    }
+
+    startBtn.onclick = () => {
+      quizList = loadData();
+      if (!quizList || quizList.length === 0) {
+        alert("题库为空！");
+        return;
+      }
+      idx = 0;
+      score = 0;
+      autoFlow = autoOn;
+      runList = shuffleOn ? shuffleArray(quizList) : quizList.slice();
+      startWrap.style.display = "none";
+      boxEl.style.display = "flex";
+      render();
+    };
+    nextBtn.onclick = goNext;
+    restartBtn.onclick = () => {
+      idx = 0;
+      score = 0;
+      autoFlow = false;
+      clearTimer();
+      resEl.style.display = "none";
+      startWrap.style.display = "flex";
+      boxEl.style.display = "none";
+    };
+
+    const wrongBtn = document.getElementById("wrongBtn");
+    const wrongMask = document.getElementById("wrongMask");
+    const wrongList = document.getElementById("wrongList");
+    const clearWrong = document.getElementById("clearWrong");
+    const closeWrong = document.getElementById("closeWrong");
+
+    function renderWrong() {
+      wrongList.innerHTML = "";
+      const keys = Object.keys(wrongMap);
+      if (keys.length === 0) {
+        wrongList.innerHTML = `<div class="empty-wrong">暂无错题</div>`;
+        return;
+      }
+      keys.forEach((key) => {
+        const item = wrongMap[key];
+        const div = document.createElement("div");
+        div.className = "row-item";
+        div.innerHTML = `<strong>错题</strong><br/>题干：${item.q}<br/>A：${item.opts[0]}<br/>B：${item.opts[1]}<br/>C：${item.opts[2]}<br/>正确：${item.ans}<br/>错误次数：${item.wrongCount}`;
+        wrongList.appendChild(div);
+      });
+    }
+    wrongBtn.onclick = () => {
+      wrongMask.style.display = "flex";
+      renderWrong();
+    };
+    closeWrong.onclick = () => {
+      wrongMask.style.display = "none";
+    };
+    clearWrong.onclick = () => {
+      if (confirm("确定清空错题本吗？")) {
+        wrongMap = {};
+        localStorage.removeItem("wrongMap");
+        renderWrong();
+      }
+    };
+  </script>
+</body>
+</html>
+<!-- （注：内容由AI生成） -->

@@ -1,0 +1,1104 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>成语寻字 · 小游戏</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    min-height: 100vh;
+    font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+    background:
+      radial-gradient(1100px 600px at 12% -10%, #2a2f6e 0%, transparent 60%),
+      radial-gradient(900px 500px at 100% 110%, #4a1f63 0%, transparent 55%),
+      #0a0d1c;
+    color: #e9edff;
+    display: flex;
+    justify-content: center;
+    padding: 26px 16px 48px;
+  }
+
+  .app { width: min(980px, 100%); }
+
+  /* ---------- 头部 ---------- */
+  .header { text-align: center; margin-bottom: 24px; }
+
+  .header h1 {
+    font-size: clamp(24px, 4vw, 34px);
+    letter-spacing: 3px;
+    background: linear-gradient(90deg, #9fc0ff, #c8a2ff, #7ef0d0);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .header .sub {
+    margin-top: 10px;
+    color: #9aa4cc;
+    font-size: 14px;
+    letter-spacing: .5px;
+  }
+
+  /* ---------- 主体布局 ---------- */
+  .main {
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(290px, .9fr);
+    gap: 22px;
+    align-items: start;
+  }
+
+  @media (max-width: 760px) {
+    .main { grid-template-columns: 1fr; }
+  }
+
+  /* ---------- 棋盘 ---------- */
+  .board-card {
+    background: rgba(255, 255, 255, .05);
+    border: 1px solid rgba(255, 255, 255, .1);
+    border-radius: 22px;
+    padding: 18px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, .45);
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .cell {
+    aspect-ratio: 1 / 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: inherit;
+    font-size: clamp(22px, 4.4vw, 36px);
+    font-weight: 600;
+    color: #eaf0ff;
+    background: linear-gradient(160deg, rgba(255,255,255,.15), rgba(255,255,255,.05));
+    border: 1px solid rgba(255, 255, 255, .14);
+    border-radius: 14px;
+    cursor: pointer;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform .16s ease, background .2s, box-shadow .2s, opacity .35s;
+  }
+
+  .cell:hover {
+    transform: translateY(-3px);
+    background: rgba(255, 255, 255, .2);
+    box-shadow: 0 10px 26px rgba(110, 140, 255, .28);
+  }
+
+  .cell.selected {
+    background: linear-gradient(160deg, #6d8bff, #4a5cff);
+    box-shadow: 0 0 0 2px #a5b6ff, 0 10px 30px rgba(90, 110, 255, .6);
+    transform: translateY(-3px) scale(1.04);
+  }
+
+  .cell.wrong {
+    background: linear-gradient(160deg, #ff7272, #d92f2f) !important;
+    box-shadow: 0 0 0 2px #ff9c9c !important;
+    animation: shake .42s ease;
+  }
+
+  .cell.found {
+    opacity: .14;
+    pointer-events: none;
+    transform: scale(.9);
+    background: rgba(80, 255, 180, .18);
+    box-shadow: none;
+  }
+
+  .cell.hint {
+    animation: pulseHint 1.4s ease 2;
+  }
+
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    20% { transform: translateX(-7px) rotate(-2deg); }
+    40% { transform: translateX(7px) rotate(2deg); }
+    60% { transform: translateX(-5px); }
+    80% { transform: translateX(5px); }
+  }
+
+  @keyframes pulseHint {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(255, 214, 92, 0); }
+    50% { box-shadow: 0 0 0 7px rgba(255, 214, 92, .85); }
+  }
+
+  /* ---------- 侧栏 ---------- */
+  .panel {
+    background: rgba(255, 255, 255, .055);
+    border: 1px solid rgba(255, 255, 255, .11);
+    border-radius: 22px;
+    padding: 18px;
+    backdrop-filter: blur(10px);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, .4);
+  }
+
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+
+  .stat {
+    background: rgba(255, 255, 255, .06);
+    border-radius: 12px;
+    padding: 10px 6px;
+    text-align: center;
+  }
+
+  .stat .label {
+    display: block;
+    font-size: 11px;
+    color: #98a2cc;
+    margin-bottom: 4px;
+    letter-spacing: .5px;
+  }
+
+  .stat .value {
+    font-size: 17px;
+    font-weight: 700;
+    color: #cdd8ff;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .found-title {
+    font-size: 13px;
+    color: #98a2cc;
+    margin-bottom: 10px;
+    letter-spacing: 1px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .found-title em {
+    font-style: normal;
+    font-size: 11px;
+    color: #6d779c;
+    letter-spacing: .3px;
+  }
+
+  .found-list {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    min-height: 120px;
+    max-height: 350px;
+    overflow-y: auto;
+    margin-bottom: 18px;
+    padding-right: 4px;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255,255,255,.2) transparent;
+  }
+
+  .found-list::-webkit-scrollbar { width: 6px; }
+  .found-list::-webkit-scrollbar-thumb {
+    background: rgba(255,255,255,.2);
+    border-radius: 3px;
+  }
+  .found-list::-webkit-scrollbar-track { background: transparent; }
+
+  .found-card {
+    padding: 11px 14px;
+    border-radius: 12px;
+    background: linear-gradient(120deg, rgba(53, 214, 154, .2), rgba(53, 214, 154, .06));
+    border: 1px solid rgba(53, 214, 154, .35);
+    animation: pop .35s ease;
+  }
+
+  .found-card .fc-word {
+    font-size: 18px;
+    letter-spacing: 5px;
+    font-weight: 700;
+    color: #b6ffe4;
+    margin-bottom: 5px;
+  }
+
+  .found-card .fc-meaning {
+    font-size: 12.5px;
+    line-height: 1.62;
+    color: #9ad9c4;
+    letter-spacing: .2px;
+    font-weight: 400;
+  }
+
+  @keyframes pop {
+    from { transform: scale(.85); opacity: 0; }
+    to   { transform: scale(1); opacity: 1; }
+  }
+
+  .empty {
+    color: #6d779c;
+    font-size: 13px;
+    padding: 14px 0;
+    text-align: center;
+  }
+
+  .actions { display: flex; gap: 10px; }
+
+  .btn {
+    flex: 1;
+    padding: 12px 10px;
+    border: none;
+    border-radius: 12px;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform .15s, filter .2s, box-shadow .2s;
+  }
+
+  .btn small { font-size: 11px; opacity: .8; }
+
+  .btn:hover { transform: translateY(-2px); filter: brightness(1.12); }
+  .btn:active { transform: translateY(0) scale(.98); }
+
+  .btn.ghost {
+    background: rgba(255, 255, 255, .1);
+    color: #d5dcff;
+    border: 1px solid rgba(255, 255, 255, .16);
+  }
+
+  .btn.primary {
+    background: linear-gradient(135deg, #6d8bff, #9b6dff);
+    color: #fff;
+    box-shadow: 0 10px 24px rgba(109, 139, 255, .4);
+  }
+
+  .toggle-row {
+    margin-top: 10px;
+    display: flex;
+  }
+
+  .toggle-row .btn {
+    padding: 9px 10px;
+    font-size: 12.5px;
+    background: rgba(255, 255, 255, .07);
+    color: #b9c3ea;
+    border: 1px solid rgba(255, 255, 255, .12);
+  }
+
+  /* ---------- 结算弹层 ---------- */
+  .overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(5, 7, 18, .78);
+    backdrop-filter: blur(6px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .3s;
+    z-index: 50;
+  }
+
+  .overlay.show { opacity: 1; pointer-events: auto; }
+
+  .modal {
+    width: min(420px, 100%);
+    max-height: 88vh;
+    overflow-y: auto;
+    background: linear-gradient(160deg, #1b2148, #131736);
+    border: 1px solid rgba(255, 255, 255, .14);
+    border-radius: 22px;
+    padding: 28px 24px;
+    text-align: center;
+    transform: translateY(18px) scale(.96);
+    transition: transform .35s cubic-bezier(.2, 1.3, .5, 1);
+    box-shadow: 0 30px 80px rgba(0, 0, 0, .6);
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255,255,255,.2) transparent;
+  }
+
+  .modal::-webkit-scrollbar { width: 6px; }
+  .modal::-webkit-scrollbar-thumb {
+    background: rgba(255,255,255,.2);
+    border-radius: 3px;
+  }
+
+  .overlay.show .modal { transform: translateY(0) scale(1); }
+
+  .modal h2 {
+    font-size: 24px;
+    margin-bottom: 8px;
+    background: linear-gradient(90deg, #9fc0ff, #7ef0d0);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .modal-sub { color: #98a2cc; font-size: 13px; margin-bottom: 20px; }
+
+  .modal-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+
+  .modal-stats div {
+    background: rgba(255, 255, 255, .06);
+    border-radius: 12px;
+    padding: 12px 4px;
+  }
+
+  .modal-stats span {
+    display: block;
+    font-size: 19px;
+    font-weight: 700;
+    color: #cdd8ff;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .modal-stats small { font-size: 11px; color: #8d97c0; }
+
+  .modal-idioms {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 22px;
+    text-align: left;
+  }
+
+  .modal-idiom {
+    background: rgba(255, 255, 255, .05);
+    border: 1px solid rgba(255, 255, 255, .08);
+    border-radius: 11px;
+    padding: 10px 13px;
+  }
+
+  .modal-idiom b {
+    display: block;
+    font-size: 14.5px;
+    letter-spacing: 4px;
+    color: #b6ffe4;
+    margin-bottom: 4px;
+  }
+
+  .modal-idiom span {
+    font-size: 12px;
+    line-height: 1.6;
+    color: #98a2cc;
+  }
+
+  .modal .btn { width: 100%; }
+
+  /* ---------- 烟花画布 & 夸赞文字 ---------- */
+  #fx {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 40;
+  }
+
+  #praiseLayer {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 45;
+    overflow: hidden;
+  }
+
+  .praise {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    font-size: clamp(30px, 5.5vw, 50px);
+    font-weight: 800;
+    letter-spacing: 5px;
+    white-space: nowrap;
+    background: linear-gradient(90deg, #ffe066, #7ef0d0, #9fc0ff);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    filter: drop-shadow(0 0 18px rgba(255, 220, 120, .55));
+    animation: praiseUp 1.35s cubic-bezier(.2, .9, .3, 1) forwards;
+  }
+
+  @keyframes praiseUp {
+    0%   { opacity: 0; transform: translate(-50%, -50%) scale(.35) rotate(-8deg); }
+    22%  { opacity: 1; transform: translate(-50%, -50%) scale(1.18) rotate(3deg); }
+    42%  { opacity: 1; transform: translate(-50%, -50%) scale(1) rotate(0deg); }
+    75%  { opacity: .9; }
+    100% { opacity: 0; transform: translate(-50%, -150%) scale(1.06); }
+  }
+</style>
+</head>
+<body>
+
+<!-- 烟花画布 -->
+<canvas id="fx"></canvas>
+<!-- 夸赞文字层 -->
+<div id="praiseLayer"></div>
+
+<div class="app">
+  <header class="header">
+    <h1>🀄 成语寻字</h1>
+    <p class="sub">16 个字里藏着 4 个成语，点选 4 个字组成一个成语吧！</p>
+  </header>
+
+  <div class="main">
+    <section class="board-card">
+      <div class="grid" id="grid"></div>
+    </section>
+
+    <aside class="panel">
+      <div class="stats">
+        <div class="stat"><span class="label">已找到</span><span class="value"><b id="progress">0</b>/4</span></div>
+        <div class="stat"><span class="label">得分</span><span class="value" id="score">0</span></div>
+        <div class="stat"><span class="label">用时</span><span class="value" id="timer">00:00</span></div>
+      </div>
+
+      <div class="found-title">
+        已收集成语
+        <em>点选可查看释义</em>
+      </div>
+      <div class="found-list" id="foundList"></div>
+
+      <div class="actions">
+        <button class="btn ghost" id="hintBtn">💡 提示 <small>-30分</small></button>
+        <button class="btn primary" id="newBtn">🔄 换一局</button>
+      </div>
+
+      <div class="toggle-row">
+        <button class="btn" id="soundBtn">🔊 声音：开</button>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <h2>🎉 全部找齐！</h2>
+    <p class="modal-sub">你成功找出了全部 4 个成语，太厉害了！</p>
+    <div class="modal-stats">
+      <div><span id="mTime">00:00</span><small>用时</small></div>
+      <div><span id="mScore">0</span><small>得分</small></div>
+      <div><span id="mHint">0</span><small>提示次数</small></div>
+    </div>
+    <div class="modal-idioms" id="modalIdioms"></div>
+    <button class="btn primary" id="againBtn">再来一局</button>
+  </div>
+</div>
+
+<script>
+/* =========================================================
+   题库：每组 4 个成语，共 16 个互不重复的汉字
+   ========================================================= */
+const PUZZLES = [
+  ["画蛇添足", "井底之蛙", "守株待兔", "掩耳盗铃"],
+  ["亡羊补牢", "刻舟求剑", "对牛弹琴", "狐假虎威"],
+  ["朝三暮四", "杯弓蛇影", "叶公好龙", "拔苗助长"],
+  ["惊弓之鸟", "画龙点睛", "守口如瓶", "望梅止渴"],
+  ["春暖花开", "秋高气爽", "冰天雪地", "风和日丽"],
+  ["龙飞凤舞", "虎头蛇尾", "马到成功", "鸟语花香"],
+  ["三心二意", "五颜六色", "七嘴八舌", "九牛一毛"],
+  ["百步穿杨", "千钧一发", "姹紫嫣红", "十拿九稳"],
+  ["山清水秀", "风调雨顺", "五谷丰登", "国泰民安"],
+  ["心花怒放", "眉飞色舞", "喜出望外", "兴高采烈"]
+];
+
+/* =========================================================
+   成语释义字典（与题库一一对应）
+   ========================================================= */
+const IDIOM_DICT = {
+  "画蛇添足": "比喻做多余的事，反而弄巧成拙。",
+  "井底之蛙": "比喻见识狭窄、眼界有限的人。",
+  "守株待兔": "比喻死守狭隘经验，不知变通，妄想不劳而获。",
+  "掩耳盗铃": "比喻自己欺骗自己，明明掩盖不住的事偏要设法掩盖。",
+  "亡羊补牢": "比喻出了问题及时补救，可以防止继续受损失。",
+  "刻舟求剑": "比喻拘泥成法，不懂得根据情况变化处理问题。",
+  "对牛弹琴": "比喻对不懂道理的人讲道理，白费口舌。",
+  "狐假虎威": "比喻依仗别人的势力来欺压人。",
+  "朝三暮四": "原指玩弄手法欺骗人，后比喻反复无常。",
+  "杯弓蛇影": "比喻疑神疑鬼，自相惊扰。",
+  "叶公好龙": "比喻表面上爱好某事物，实际上并不真爱好。",
+  "拔苗助长": "比喻违反事物发展规律，急于求成，反而坏事。",
+  "惊弓之鸟": "比喻受过惊吓，遇到一点动静就非常害怕的人。",
+  "画龙点睛": "比喻在关键处加上一笔，使内容更加生动传神。",
+  "守口如瓶": "形容说话谨慎，严守秘密。",
+  "望梅止渴": "比喻用空想或空话来安慰自己。",
+  "春暖花开": "春天气候温暖，百花盛开，形容春景美丽。",
+  "秋高气爽": "形容秋季晴空万里，天气清爽宜人。",
+  "冰天雪地": "形容冰雪漫天盖地，天气非常寒冷。",
+  "风和日丽": "形容天气晴朗暖和，微风和煦。",
+  "龙飞凤舞": "形容山势蜿蜒雄壮，也形容书法笔势活泼。",
+  "虎头蛇尾": "比喻做事有始无终，起初声势大，后来劲头小。",
+  "马到成功": "形容工作刚开始就取得成功。",
+  "鸟语花香": "形容春天的美好景象。",
+  "三心二意": "形容犹豫不决，意志不专一。",
+  "五颜六色": "形容色彩繁多，非常好看。",
+  "七嘴八舌": "形容人多嘴杂，议论纷纷。",
+  "九牛一毛": "比喻极大数量中微不足道的一部分。",
+  "百步穿杨": "形容射箭或射击技艺非常高超。",
+  "千钧一发": "比喻情况万分危急。",
+  "姹紫嫣红": "形容各种花朵色彩艳丽、娇艳美丽。",
+  "十拿九稳": "比喻很有把握，十分可靠。",
+  "山清水秀": "形容山水景色秀丽优美。",
+  "风调雨顺": "形容风雨适合农时，年景好。",
+  "五谷丰登": "指粮食丰收，年成好。",
+  "国泰民安": "指国家太平，人民安乐。",
+  "心花怒放": "形容内心极度高兴。",
+  "眉飞色舞": "形容人得意兴奋、高兴的神态。",
+  "喜出望外": "指遇到意想不到的好事而特别高兴。",
+  "兴高采烈": "形容兴致高、情绪热烈。"
+};
+
+/* ---------- DOM ---------- */
+const gridEl      = document.getElementById('grid');
+const foundListEl = document.getElementById('foundList');
+const progressEl  = document.getElementById('progress');
+const scoreEl     = document.getElementById('score');
+const timerEl     = document.getElementById('timer');
+const overlay     = document.getElementById('overlay');
+const hintBtn     = document.getElementById('hintBtn');
+const newBtn      = document.getElementById('newBtn');
+const againBtn    = document.getElementById('againBtn');
+const soundBtn    = document.getElementById('soundBtn');
+const praiseLayer = document.getElementById('praiseLayer');
+const modalIdioms = document.getElementById('modalIdioms');
+
+/* ---------- 状态 ---------- */
+let state = null;
+let els   = [];
+let lastPuzzleIdx = -1;
+let soundOn = true;
+
+/* =========================================================
+   音效引擎（Web Audio API）
+   ========================================================= */
+let audioCtx = null;
+
+function getAudioCtx() {
+  if (!audioCtx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    audioCtx = new AC();
+  }
+  return audioCtx;
+}
+
+/** 在用户手势后确保 AudioContext 处于运行状态 */
+function unlockAudio() {
+  const ctx = getAudioCtx();
+  if (ctx && ctx.state === 'suspended') {
+    ctx.resume().catch(() => {});
+  }
+}
+
+/** 错误音效：两声下行短促“嘟嘟” */
+function playErrorSound() {
+  if (!soundOn) return;
+  const ctx = getAudioCtx();
+  if (!ctx) return;
+  try {
+    if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+    const t0 = ctx.currentTime;
+
+    [0, 0.15].forEach((offset, i) => {
+      const osc  = ctx.createOscillator();
+      const gain = ctx.createGain();
+      const base = i === 0 ? 200 : 150;
+
+      osc.type = 'square';
+      osc.frequency.setValueAtTime(base, t0 + offset);
+      osc.frequency.exponentialRampToValueAtTime(base * 0.62, t0 + offset + 0.11);
+
+      gain.gain.setValueAtTime(0.0001, t0 + offset);
+      gain.gain.exponentialRampToValueAtTime(0.12, t0 + offset + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + offset + 0.13);
+
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(t0 + offset);
+      osc.stop(t0 + offset + 0.15);
+    });
+  } catch (e) { /* 忽略 */ }
+}
+
+/** 正确音效：轻柔上行“叮” */
+function playSuccessSound() {
+  if (!soundOn) return;
+  const ctx = getAudioCtx();
+  if (!ctx) return;
+  try {
+    if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+    const t0 = ctx.currentTime;
+
+    [880, 1318.5].forEach((freq, i) => {
+      const osc  = ctx.createOscillator();
+      const gain = ctx.createGain();
+      const at   = t0 + i * 0.09;
+
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, at);
+
+      gain.gain.setValueAtTime(0.0001, at);
+      gain.gain.exponentialRampToValueAtTime(0.10, at + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.26);
+
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(at);
+      osc.stop(at + 0.28);
+    });
+  } catch (e) { /* 忽略 */ }
+}
+
+/* =========================================================
+   语音朗读（Web Speech API）
+   ========================================================= */
+const speechOK = ('speechSynthesis' in window);
+let zhVoice = null;
+
+function pickVoice() {
+  if (!speechOK) return;
+  const voices = speechSynthesis.getVoices() || [];
+  zhVoice =
+    voices.find(v => /zh[-_]CN/i.test(v.lang)) ||
+    voices.find(v => /^zh/i.test(v.lang)) ||
+    voices.find(v => /Chinese|中文|普通话/i.test(v.name)) ||
+    null;
+}
+if (speechOK) {
+  pickVoice();
+  speechSynthesis.onvoiceschanged = pickVoice;
+}
+
+function speak(text, opt = {}) {
+  if (!soundOn || !speechOK || !text) return;
+  try {
+    if (opt.cancel !== false) speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'zh-CN';
+    if (zhVoice) u.voice = zhVoice;
+    u.rate  = opt.rate  ?? 1;
+    u.pitch = opt.pitch ?? 1;
+    u.volume = 1;
+    speechSynthesis.speak(u);
+  } catch (e) { /* 忽略 */ }
+}
+
+/* =========================================================
+   粒子烟花特效
+   ========================================================= */
+const fxCanvas = document.getElementById('fx');
+const fxCtx    = fxCanvas.getContext('2d');
+let particles  = [];
+let fxRunning  = false;
+
+function resizeFx() {
+  const dpr = window.devicePixelRatio || 1;
+  fxCanvas.width  = Math.floor(innerWidth  * dpr);
+  fxCanvas.height = Math.floor(innerHeight * dpr);
+  fxCanvas.style.width  = innerWidth + 'px';
+  fxCanvas.style.height = innerHeight + 'px';
+  fxCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+window.addEventListener('resize', resizeFx);
+resizeFx();
+
+function burst(x, y, count = 70) {
+  const baseHue = Math.random() * 360;
+  for (let i = 0; i < count; i++) {
+    const ang = Math.random() * Math.PI * 2;
+    const spd = 1.6 + Math.random() * 6.5;
+    particles.push({
+      x, y,
+      vx: Math.cos(ang) * spd,
+      vy: Math.sin(ang) * spd,
+      life: 1,
+      decay: 0.010 + Math.random() * 0.016,
+      size: 1.4 + Math.random() * 2.6,
+      color: `hsl(${baseHue + Math.random() * 70}, 100%, ${58 + Math.random() * 25}%)`
+    });
+  }
+  if (!fxRunning) {
+    fxRunning = true;
+    requestAnimationFrame(loopFx);
+  }
+}
+
+function loopFx() {
+  fxCtx.clearRect(0, 0, innerWidth, innerHeight);
+  fxCtx.globalCompositeOperation = 'lighter';
+
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+    p.vy += 0.055;
+    p.vx *= 0.987;
+    p.vy *= 0.987;
+    p.x += p.vx;
+    p.y += p.vy;
+    p.life -= p.decay;
+
+    if (p.life <= 0 || p.y > innerHeight + 80) {
+      particles.splice(i, 1);
+      continue;
+    }
+
+    fxCtx.globalAlpha = Math.max(0, p.life);
+    fxCtx.fillStyle = p.color;
+    fxCtx.beginPath();
+    fxCtx.arc(p.x, p.y, Math.max(0.4, p.size * p.life), 0, Math.PI * 2);
+    fxCtx.fill();
+  }
+
+  fxCtx.globalAlpha = 1;
+  fxCtx.globalCompositeOperation = 'source-over';
+
+  if (particles.length) {
+    requestAnimationFrame(loopFx);
+  } else {
+    fxRunning = false;
+    fxCtx.clearRect(0, 0, innerWidth, innerHeight);
+  }
+}
+
+function firework(x, y, big = false) {
+  burst(x, y, big ? 110 : 70);
+  setTimeout(() => burst(
+    x + (Math.random() - 0.5) * 200,
+    y + (Math.random() - 0.5) * 160,
+    big ? 70 : 45
+  ), 130);
+  setTimeout(() => burst(
+    x + (Math.random() - 0.5) * 280,
+    y + (Math.random() - 0.5) * 220,
+    big ? 70 : 45
+  ), 290);
+}
+
+/* =========================================================
+   夸赞文字（纯视觉）
+   ========================================================= */
+function showPraise(text) {
+  const el = document.createElement('div');
+  el.className = 'praise';
+  el.textContent = text || '你真棒！';
+  el.style.left = (30 + Math.random() * 40) + '%';
+  el.style.top  = (28 + Math.random() * 28) + '%';
+  praiseLayer.appendChild(el);
+  setTimeout(() => el.remove(), 1400);
+}
+
+/* =========================================================
+   工具函数
+   ========================================================= */
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+function fmtTime(s) {
+  const m = String(Math.floor(s / 60)).padStart(2, '0');
+  const sec = String(s % 60).padStart(2, '0');
+  return `${m}:${sec}`;
+}
+
+function getMeaning(text) {
+  return IDIOM_DICT[text] || '释义暂缺，欢迎补充～';
+}
+
+/* =========================================================
+   开始新一局
+   ========================================================= */
+function startGame() {
+  if (state && state.timerId) clearInterval(state.timerId);
+  if (speechOK) speechSynthesis.cancel();
+  particles = [];
+
+  let idx;
+  do {
+    idx = Math.floor(Math.random() * PUZZLES.length);
+  } while (PUZZLES.length > 1 && idx === lastPuzzleIdx);
+  lastPuzzleIdx = idx;
+
+  const texts = PUZZLES[idx];
+
+  const idioms = texts.map(t => ({
+    text: t,
+    meaning: getMeaning(t),
+    key: [...t].sort().join(''),
+    found: false
+  }));
+
+  const chars = shuffle(texts.join('').split(''));
+
+  state = {
+    chars,
+    cells: chars.map(() => ({ selected: false, found: false })),
+    idioms,
+    selected: [],
+    foundCount: 0,
+    score: 0,
+    hints: 0,
+    seconds: 0,
+    lock: false,
+    finished: false,
+    timerId: null
+  };
+
+  renderCells();
+  renderFoundList();
+  syncStats();
+  overlay.classList.remove('show');
+  modalIdioms.innerHTML = '';
+
+  state.timerId = setInterval(() => {
+    if (state.finished) return;
+    state.seconds++;
+    timerEl.textContent = fmtTime(state.seconds);
+  }, 1000);
+}
+
+/* =========================================================
+   渲染
+   ========================================================= */
+function renderCells() {
+  gridEl.innerHTML = '';
+  els = state.chars.map((ch, i) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'cell';
+    btn.textContent = ch;
+    btn.addEventListener('click', () => handleClick(i));
+    gridEl.appendChild(btn);
+    return btn;
+  });
+}
+
+function syncCells() {
+  els.forEach((el, i) => {
+    const c = state.cells[i];
+    el.classList.toggle('selected', c.selected);
+    el.classList.toggle('found', c.found);
+  });
+}
+
+function renderFoundList() {
+  foundListEl.innerHTML = '';
+  const found = state.idioms.filter(it => it.found);
+
+  if (!found.length) {
+    const tip = document.createElement('div');
+    tip.className = 'empty';
+    tip.textContent = '还没有找到成语～';
+    foundListEl.appendChild(tip);
+    return;
+  }
+
+  found.forEach(it => {
+    const card = document.createElement('div');
+    card.className = 'found-card';
+
+    const word = document.createElement('div');
+    word.className = 'fc-word';
+    word.textContent = it.text;
+
+    const meaning = document.createElement('div');
+    meaning.className = 'fc-meaning';
+    meaning.textContent = it.meaning;
+
+    card.appendChild(word);
+    card.appendChild(meaning);
+    foundListEl.appendChild(card);
+  });
+
+  foundListEl.scrollTop = foundListEl.scrollHeight;
+}
+
+function syncStats() {
+  progressEl.textContent = state.foundCount;
+  scoreEl.textContent = state.score;
+  timerEl.textContent = fmtTime(state.seconds);
+}
+
+/* =========================================================
+   交互：点击格子
+   ========================================================= */
+function handleClick(i) {
+  if (!state || state.lock || state.finished) return;
+
+  unlockAudio();   // 首次点击时激活音频上下文
+
+  const cell = state.cells[i];
+  if (cell.found) return;
+
+  if (cell.selected) {
+    cell.selected = false;
+    state.selected = state.selected.filter(x => x !== i);
+  } else {
+    if (state.selected.length >= 4) return;
+    cell.selected = true;
+    state.selected.push(i);
+    speak(state.chars[i], { cancel: true, rate: 1.05 });
+  }
+
+  syncCells();
+
+  if (state.selected.length === 4) checkSelection();
+}
+
+/* =========================================================
+   判定
+   ========================================================= */
+function checkSelection() {
+  const picked = state.selected.map(i => state.chars[i]).sort().join('');
+  const target = state.idioms.find(it => !it.found && it.key === picked);
+
+  if (target) {
+    /* ---------- 答对 ---------- */
+    const idxList = [...state.selected];
+
+    const rects = idxList.map(i => els[i].getBoundingClientRect());
+    const cx = rects.reduce((s, r) => s + r.left + r.width / 2, 0) / rects.length;
+    const cy = rects.reduce((s, r) => s + r.top + r.height / 2, 0) / rects.length;
+
+    target.found = true;
+    idxList.forEach(i => {
+      state.cells[i].found = true;
+      state.cells[i].selected = false;
+    });
+    state.selected = [];
+    state.foundCount++;
+    state.score += 100;
+
+    syncCells();
+    renderFoundList();
+    syncStats();
+
+    playSuccessSound();               // 轻微“叮”
+    firework(cx, cy, state.foundCount === state.idioms.length);
+    showPraise('你真棒！');            // 仅视觉夸赞
+
+    // 朗读：成语 + 释义
+    speak(`${target.text}。${target.meaning}`, {
+      cancel: false,
+      rate: 0.95
+    });
+
+    if (state.foundCount === state.idioms.length) finishGame();
+
+  } else {
+    /* ---------- 答错：播放错误音效 ---------- */
+    state.lock = true;
+    state.score = Math.max(0, state.score - 10);
+    syncStats();
+
+    if (speechOK) speechSynthesis.cancel();   // 停止正在朗读的字音
+    playErrorSound();                          // ★ 错误音效
+
+    const wrongIdx = [...state.selected];
+    wrongIdx.forEach(i => els[i].classList.add('wrong'));
+
+    setTimeout(() => {
+      wrongIdx.forEach(i => {
+        state.cells[i].selected = false;
+        els[i].classList.remove('wrong');
+      });
+      state.selected = [];
+      syncCells();
+      state.lock = false;
+    }, 620);
+  }
+}
+
+/* =========================================================
+   提示
+   ========================================================= */
+function useHint() {
+  if (!state || state.lock || state.finished) return;
+
+  const remaining = state.idioms.filter(it => !it.found);
+  if (!remaining.length) return;
+
+  const idiom = remaining[Math.floor(Math.random() * remaining.length)];
+  const pick = idiom.text[Math.floor(Math.random() * 4)];
+
+  const idx = state.chars.findIndex(
+    (c, i) => c === pick && !state.cells[i].found
+  );
+  if (idx < 0) return;
+
+  els[idx].classList.add('hint');
+  setTimeout(() => els[idx].classList.remove('hint'), 2800);
+
+  state.hints++;
+  state.score = Math.max(0, state.score - 30);
+  syncStats();
+}
+
+/* =========================================================
+   结算
+   ========================================================= */
+function finishGame() {
+  state.finished = true;
+  clearInterval(state.timerId);
+
+  const cx = innerWidth / 2;
+  const cy = innerHeight / 2;
+  firework(cx, cy, true);
+  setTimeout(() => firework(cx - innerWidth * 0.2, cy - 60, true), 320);
+  setTimeout(() => firework(cx + innerWidth * 0.2, cy - 90, true), 560);
+  setTimeout(() => showPraise('全部找齐！'), 700);
+
+  modalIdioms.innerHTML = '';
+  state.idioms.forEach(it => {
+    const row = document.createElement('div');
+    row.className = 'modal-idiom';
+
+    const w = document.createElement('b');
+    w.textContent = it.text;
+
+    const m = document.createElement('span');
+    m.textContent = it.meaning;
+
+    row.appendChild(w);
+    row.appendChild(m);
+    modalIdioms.appendChild(row);
+  });
+
+  setTimeout(() => {
+    document.getElementById('mTime').textContent  = fmtTime(state.seconds);
+    document.getElementById('mScore').textContent = state.score;
+    document.getElementById('mHint').textContent  = state.hints;
+    overlay.classList.add('show');
+  }, 900);
+}
+
+/* =========================================================
+   事件绑定
+   ========================================================= */
+hintBtn.addEventListener('click', useHint);
+newBtn.addEventListener('click', startGame);
+againBtn.addEventListener('click', startGame);
+
+soundBtn.addEventListener('click', () => {
+  soundOn = !soundOn;
+  soundBtn.textContent = soundOn ? '🔊 声音：开' : '🔇 声音：关';
+  if (!soundOn && speechOK) speechSynthesis.cancel();
+  else if (soundOn) {
+    unlockAudio();
+    speak('声音已开启', { rate: 1 });
+  }
+});
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && speechOK) speechSynthesis.cancel();
+});
+
+/* 启动 */
+startGame();
+</script>
+</body>
+</html>

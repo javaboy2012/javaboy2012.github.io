@@ -1,0 +1,1361 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>成语接龙 · 单文件版</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;}
+  [hidden]{display:none !important;}
+  body{
+    min-height:100vh;min-height:100dvh;
+    font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+    color:#e8eefc;
+    background:radial-gradient(circle at 20% 0%,#1e2a5a 0%,#0b0f1e 60%),#0b0f1e;
+    display:flex;flex-direction:column;
+  }
+
+  .nav{
+    display:flex;gap:8px;padding:10px 16px;flex-wrap:wrap;
+    border-bottom:1px solid rgba(255,255,255,.08);
+    background:rgba(8,12,26,.78);
+    backdrop-filter:blur(12px);
+    position:sticky;top:0;z-index:40;
+  }
+  .nav button{
+    padding:8px 16px;border-radius:10px;border:1px solid rgba(255,255,255,.12);
+    background:rgba(255,255,255,.04);color:#9fb0d0;font-size:14px;cursor:pointer;
+    transition:.18s;font-family:inherit;
+  }
+  .nav button.active{background:rgba(108,140,255,.22);border-color:#6c8cff;color:#fff;font-weight:600;}
+  .nav button:hover:not(.active){background:rgba(255,255,255,.1);color:#e8eefc;}
+
+  .view{flex:1;display:flex;justify-content:center;padding:16px;overflow-y:auto;}
+
+  .edge{color:#ffd76a;font-style:normal;}
+  .muted{color:#5e6d90;font-size:12px;}
+
+  .app{
+    width:100%;max-width:720px;
+    height:min(calc(100dvh - 100px),820px);
+    display:flex;flex-direction:column;align-self:flex-start;
+    background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);
+    border-radius:20px;overflow:hidden;backdrop-filter:blur(14px);
+    box-shadow:0 24px 70px rgba(0,0,0,.55);
+  }
+  .topbar{
+    display:flex;align-items:center;gap:12px;padding:14px 18px;flex-wrap:wrap;
+    border-bottom:1px solid rgba(255,255,255,.08);background:rgba(0,0,0,.18);
+  }
+  .title{font-size:17px;font-weight:700;letter-spacing:1px;white-space:nowrap;}
+  .dictInfo{font-size:11px;color:#7a8db0;padding:2px 8px;border-radius:20px;
+    background:rgba(255,255,255,.06);white-space:nowrap;}
+  .stats{margin-left:auto;display:flex;gap:14px;font-size:13px;color:#9fb0d0;}
+  .stats b{color:#fff;font-variant-numeric:tabular-nums;}
+  #timerWrap.warn b{color:#ff6b6b;animation:pulse .8s infinite;}
+  @keyframes pulse{50%{opacity:.35;}}
+  select{
+    background:rgba(255,255,255,.08);color:#cfe0ff;border:1px solid rgba(255,255,255,.15);
+    border-radius:8px;padding:5px 8px;font-size:12px;outline:none;cursor:pointer;
+  }
+  select option{background:#1a2140;}
+
+  .board{flex:1;overflow-y:auto;padding:18px;display:flex;flex-direction:column;gap:10px;scroll-behavior:smooth;}
+  .board::-webkit-scrollbar{width:6px;}
+  .board::-webkit-scrollbar-thumb{background:rgba(255,255,255,.15);border-radius:3px;}
+
+  .msg{max-width:80%;padding:9px 14px;border-radius:14px;font-size:15px;line-height:1.45;
+       animation:pop .22s ease;word-break:break-all;}
+  @keyframes pop{from{opacity:0;transform:translateY(8px) scale(.97);}}
+  .msg.player{align-self:flex-end;background:rgba(61,220,151,.16);
+    border:1px solid rgba(61,220,151,.35);border-bottom-right-radius:4px;}
+  .msg.ai{align-self:flex-start;background:rgba(108,140,255,.16);
+    border:1px solid rgba(108,140,255,.35);border-bottom-left-radius:4px;}
+  .msg.system{align-self:center;font-size:13px;color:#9fb0d0;background:rgba(255,255,255,.06);
+    padding:6px 14px;border-radius:20px;max-width:92%;}
+  .msg.system.result{font-size:14px;color:#ffd76a;border:1px solid rgba(255,215,106,.3);}
+  .tag{display:block;font-size:11px;opacity:.55;margin-bottom:2px;}
+  .msg .word{font-size:19px;font-weight:600;letter-spacing:3px;}
+
+  /* 提示列表气泡 */
+  .msg.system.hintBlock{
+    align-self:stretch;max-width:100%;padding:12px 14px;border-radius:14px;
+    background:rgba(255,215,106,.06);border:1px solid rgba(255,215,106,.25);
+    color:#e8eefc;
+  }
+  .hintHead{font-size:13px;color:#ffd76a;margin-bottom:9px;line-height:1.6;}
+  .hintHead b{color:#ffd76a;font-size:16px;}
+  .hintHead .tip{opacity:.7;font-size:12px;color:#cbb477;}
+  .hintList{
+    display:flex;flex-wrap:wrap;gap:6px;max-height:220px;overflow-y:auto;padding-right:4px;
+  }
+  .hintList::-webkit-scrollbar{width:5px;}
+  .hintList::-webkit-scrollbar-thumb{background:rgba(255,255,255,.18);border-radius:3px;}
+  .hintItem{
+    font-size:13px;padding:3px 9px;border-radius:8px;letter-spacing:1px;white-space:nowrap;
+    background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);
+    cursor:pointer;transition:.15s;user-select:none;
+  }
+  .hintItem:hover{background:rgba(255,255,255,.2);transform:translateY(-1px);
+    box-shadow:0 4px 12px rgba(0,0,0,.3);}
+  .hintItem:active{transform:scale(.95);}
+  .hintItem.lv1{color:#3ddc97;border-color:rgba(61,220,151,.3);background:rgba(61,220,151,.1);}
+  .hintItem.lv2{color:#ffd76a;border-color:rgba(255,215,106,.3);background:rgba(255,215,106,.1);}
+  .hintItem.lv3{color:#ff8a8a;border-color:rgba(255,107,107,.3);background:rgba(255,107,107,.1);}
+  .hintItem.lv1:hover{background:rgba(61,220,151,.25);}
+  .hintItem.lv2:hover{background:rgba(255,215,106,.25);}
+  .hintItem.lv3:hover{background:rgba(255,107,107,.25);}
+  .badge{font-size:10px;padding:1px 6px;border-radius:20px;vertical-align:middle;}
+  .badge.dead{background:rgba(255,107,107,.16);color:#ff8a8a;border:1px solid rgba(255,107,107,.3);margin-left:3px;}
+
+  .prompt{padding:10px 18px;font-size:14px;color:#9fb0d0;
+    border-top:1px solid rgba(255,255,255,.06);min-height:42px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
+  .prompt b{color:#ffd76a;font-size:19px;font-weight:700;}
+  .prompt .err{color:#ff8080;}
+  .prompt .ok{color:#3ddc97;}
+
+  .inputbar{display:flex;gap:8px;padding:12px;flex-wrap:wrap;
+    border-top:1px solid rgba(255,255,255,.08);background:rgba(0,0,0,.22);}
+  .inputbar input{
+    flex:1;min-width:150px;padding:11px 14px;border-radius:11px;font-size:15px;
+    background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);
+    color:#fff;outline:none;letter-spacing:2px;transition:.2s;
+  }
+  .inputbar input::placeholder{color:#66759a;letter-spacing:0;}
+  .inputbar input:focus{border-color:#6c8cff;background:rgba(108,140,255,.12);}
+  .inputbar input:disabled{opacity:.45;}
+  .inputbar input.filled{border-color:#ffd76a;background:rgba(255,215,106,.1);}
+  .inputbar button{
+    padding:11px 16px;border-radius:11px;border:1px solid rgba(255,255,255,.15);
+    background:rgba(255,255,255,.07);color:#dbe5ff;font-size:14px;cursor:pointer;
+    transition:.18s;white-space:nowrap;
+  }
+  .inputbar button:hover:not(:disabled){background:rgba(255,255,255,.14);transform:translateY(-1px);}
+  .inputbar button:disabled{opacity:.4;cursor:not-allowed;}
+  .inputbar button.primary{background:linear-gradient(135deg,#6c8cff,#4a6cf7);border:none;color:#fff;font-weight:600;}
+  .inputbar button.primary:hover:not(:disabled){box-shadow:0 6px 18px rgba(108,140,255,.45);}
+  .inputbar button.restart{background:linear-gradient(135deg,#3ddc97,#22b97a);border:none;color:#04240f;font-weight:700;}
+
+  .wrap{width:100%;max-width:1080px;display:flex;flex-direction:column;gap:14px;align-self:flex-start;}
+  .adminTop{display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
+  .adminTop h1{font-size:19px;letter-spacing:1px;}
+  .tag{font-size:12px;color:#9fb0d0;background:rgba(255,255,255,.06);
+    padding:4px 10px;border-radius:20px;}
+
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:10px;}
+  .stat{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09);
+    border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:2px;}
+  .stat b{font-size:19px;font-variant-numeric:tabular-nums;}
+  .stat span{font-size:12px;color:#8b9cc0;}
+
+  .toolbar{display:flex;gap:8px;flex-wrap:wrap;}
+  input,select,textarea{
+    background:rgba(255,255,255,.07);color:#e8eefc;border:1px solid rgba(255,255,255,.14);
+    border-radius:10px;padding:9px 12px;font-size:14px;outline:none;font-family:inherit;
+    transition:.18s;
+  }
+  input:focus,select:focus,textarea:focus{border-color:#6c8cff;background:rgba(108,140,255,.12);}
+  select option{background:#1a2140;}
+  #search{flex:1;min-width:180px;}
+  button{
+    padding:9px 14px;border-radius:10px;border:1px solid rgba(255,255,255,.15);
+    background:rgba(255,255,255,.07);color:#dbe5ff;font-size:13px;cursor:pointer;transition:.18s;
+    font-family:inherit;
+  }
+  button:hover:not(:disabled){background:rgba(255,255,255,.14);}
+  button:disabled{opacity:.4;cursor:not-allowed;}
+  button.primary{background:linear-gradient(135deg,#6c8cff,#4a6cf7);border:none;color:#fff;font-weight:600;}
+  button.danger{color:#ff9b9b;border-color:rgba(255,107,107,.35);}
+  button.danger:hover:not(:disabled){background:rgba(255,107,107,.16);}
+
+  .tableWrap{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.09);
+    border-radius:14px;overflow:auto;max-height:56vh;}
+  table{width:100%;border-collapse:collapse;font-size:14px;}
+  th{position:sticky;top:0;z-index:1;background:#151c36;text-align:left;
+    padding:11px 12px;font-size:12px;color:#8b9cc0;font-weight:500;
+    border-bottom:1px solid rgba(255,255,255,.1);white-space:nowrap;}
+  td{padding:9px 12px;border-bottom:1px solid rgba(255,255,255,.05);vertical-align:middle;}
+  tr:hover td{background:rgba(255,255,255,.03);}
+  .wordCell{font-size:15px;letter-spacing:2px;white-space:nowrap;}
+  .meaning{color:#9fb0d0;font-size:13px;max-width:320px;overflow:hidden;
+    text-overflow:ellipsis;white-space:nowrap;}
+  .lv{font-size:11px;padding:2px 8px;border-radius:20px;white-space:nowrap;}
+  .lv1{background:rgba(61,220,151,.15);color:#3ddc97;}
+  .lv2{background:rgba(255,215,106,.15);color:#ffd76a;}
+  .lv3{background:rgba(255,107,107,.15);color:#ff8a8a;}
+  .mini{padding:4px 9px;font-size:12px;border-radius:7px;}
+  .empty{text-align:center;color:#6a7a9c;padding:36px 0;}
+
+  .pager{display:flex;align-items:center;justify-content:center;gap:14px;font-size:13px;color:#9fb0d0;}
+
+  .modal{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;
+    padding:18px;background:rgba(4,7,18,.72);backdrop-filter:blur(4px);}
+  .modalBox{width:100%;max-width:400px;background:#141a30;border:1px solid rgba(255,255,255,.12);
+    border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:12px;
+    box-shadow:0 24px 60px rgba(0,0,0,.6);}
+  .modalBox.wide{max-width:640px;}
+  .modalBox h3{font-size:16px;}
+  .modalBox label{display:flex;flex-direction:column;gap:6px;font-size:13px;color:#9fb0d0;}
+  .modalBox textarea{resize:vertical;}
+  .hint{font-size:12px;color:#7a8db0;line-height:1.6;}
+  .hint code{background:rgba(255,255,255,.08);padding:1px 5px;border-radius:4px;color:#cfe0ff;}
+  .modalErr{font-size:13px;line-height:1.6;min-height:0;max-height:150px;overflow:auto;}
+  .modalErr .ok{color:#3ddc97;}
+  .modalErr .bad{color:#ff8a8a;}
+  .modalErr ul{margin:4px 0 0 18px;}
+  .modalActions{display:flex;gap:8px;justify-content:flex-end;margin-top:4px;}
+
+  .tabs{display:flex;gap:6px;}
+  .tab{padding:6px 14px;font-size:13px;}
+  .tab.active{background:rgba(108,140,255,.22);border-color:#6c8cff;color:#fff;}
+
+  .toast{position:fixed;left:50%;bottom:32px;transform:translate(-50%,20px);
+    background:#1c2545;border:1px solid rgba(255,255,255,.15);color:#e8eefc;
+    padding:10px 20px;border-radius:10px;font-size:14px;opacity:0;pointer-events:none;
+    transition:.25s;z-index:99;}
+  .toast.show{opacity:1;transform:translate(-50%,0);}
+  .toast.ok{border-color:rgba(61,220,151,.45);}
+  .toast.err{border-color:rgba(255,107,107,.45);color:#ffb3b3;}
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <button data-view="game" class="active">🐉 成语接龙</button>
+  <button data-view="admin">📚 词库维护</button>
+</nav>
+
+<section id="view-game" class="view">
+  <div class="app">
+    <div class="topbar">
+      <div class="title">🐉 成语接龙</div>
+      <span class="dictInfo" id="dictInfo">词库加载中…</span>
+      <div class="stats">
+        <span>步数 <b id="round">0</b></span>
+        <span>得分 <b id="score">0</b></span>
+        <span id="timerWrap">⏱ <b id="timer">30</b></span>
+      </div>
+      <select id="difficulty" title="AI 难度">
+        <option value="easy">轻松</option>
+        <option value="normal" selected>普通</option>
+        <option value="hard">困难</option>
+      </select>
+    </div>
+
+    <div class="board" id="board"></div>
+
+    <div class="prompt" id="prompt">点击下方「开始」按钮开始游戏</div>
+
+    <div class="inputbar">
+      <input id="wordInput" placeholder="输入成语后回车" maxlength="10" autocomplete="off" disabled>
+      <button id="submitBtn" class="primary" disabled>接龙</button>
+      <button id="hintBtn" disabled>提示 -5</button>
+      <button id="giveUpBtn" disabled>认输</button>
+      <button id="restartBtn" class="restart" hidden>再来一局</button>
+    </div>
+  </div>
+</section>
+
+<section id="view-admin" class="view" hidden>
+  <div class="wrap">
+    <header class="adminTop">
+      <h1>📚 成语词库维护</h1>
+      <span class="tag" id="sourceTag">加载中…</span>
+    </header>
+
+    <section class="cards" id="stats"></section>
+
+    <section class="toolbar">
+      <input id="search" type="search" placeholder="搜索成语…" autocomplete="off">
+      <select id="levelFilter">
+        <option value="0">全部难度</option>
+        <option value="1">常用</option>
+        <option value="2">一般</option>
+        <option value="3">生僻</option>
+      </select>
+      <select id="sortBy">
+        <option value="word">按拼音排序</option>
+        <option value="level">按难度排序</option>
+        <option value="tail">按尾字排序</option>
+      </select>
+      <button class="primary" id="addBtn">+ 新增成语</button>
+      <button id="importBtn">批量导入</button>
+      <button id="exportBtn">导出</button>
+      <button class="danger" id="resetBtn">恢复默认</button>
+    </section>
+
+    <div class="tableWrap">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:56px">#</th>
+            <th>成语</th>
+            <th style="width:60px">首字</th>
+            <th style="width:60px">尾字</th>
+            <th style="width:76px">难度</th>
+            <th>释义</th>
+            <th style="width:132px">操作</th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+
+    <footer class="pager">
+      <button id="prevBtn">上一页</button>
+      <span id="pageInfo"></span>
+      <button id="nextBtn">下一页</button>
+    </footer>
+  </div>
+</section>
+
+<div class="modal" id="editModal" hidden>
+  <div class="modalBox">
+    <h3 id="editTitle">新增成语</h3>
+    <label>成语<input id="fWord" maxlength="10" placeholder="如：一心一意" autocomplete="off"></label>
+    <label>难度
+      <select id="fLevel">
+        <option value="1">1 · 常用</option>
+        <option value="2">2 · 一般</option>
+        <option value="3">3 · 生僻</option>
+      </select>
+    </label>
+    <label>释义<textarea id="fMeaning" rows="3" placeholder="可选"></textarea></label>
+    <div class="modalErr" id="editErr"></div>
+    <div class="modalActions">
+      <button data-close="editModal">取消</button>
+      <button class="primary" id="editSaveBtn">保存</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="importModal" hidden>
+  <div class="modalBox wide">
+    <h3>批量导入</h3>
+    <p class="hint">
+      每行一条，支持 <code>成语</code> 或 <code>成语|难度|释义</code>（难度 1-3）；
+      一行多个成语用空格/逗号分隔；以 <code>#</code> 开头的行会被忽略。
+    </p>
+    <textarea id="importText" rows="10"
+      placeholder="一心一意&#10;一马当先|1|形容领先或带头&#10;一鸣惊人 一举两得"></textarea>
+    <div class="modalErr" id="importErr"></div>
+    <div class="modalActions">
+      <button data-close="importModal">取消</button>
+      <button id="importPreviewBtn">解析预览</button>
+      <button class="primary" id="importConfirmBtn" disabled>确认导入</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="exportModal" hidden>
+  <div class="modalBox wide">
+    <h3>导出词库</h3>
+    <div class="tabs">
+      <button class="tab active" data-fmt="json">JSON</button>
+      <button class="tab" data-fmt="text">纯文本</button>
+    </div>
+    <textarea id="exportText" rows="12" readonly></textarea>
+    <div class="modalActions">
+      <button data-close="exportModal">关闭</button>
+      <button id="copyBtn">复制</button>
+      <button class="primary" id="downloadBtn">下载文件</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+/* =====================================================================
+   1. 数据层
+   ===================================================================== */
+(function (global) {
+  'use strict';
+
+  var STORAGE_KEY = 'idiom_dict_v1';
+  var SCHEMA_VERSION = 1;
+  var LEVEL_NAME = { 1: '常用', 2: '一般', 3: '生僻' };
+  var CJK_RE = /^[\u4e00-\u9fa5]+$/;
+
+  var DEFAULT_RAW = `
+一心一意 一马当先 一鸣惊人 一举两得 一帆风顺 一诺千金 一石二鸟 一步登天 一叶知秋 一见钟情
+一往无前 一言为定 一日千里 一视同仁 一鼓作气 一网打尽 一路平安 一飞冲天 一本正经 一清二白
+意气风发 意味深长 意气相投 心花怒放 心平气和 心口如一 心满意足 心安理得 心领神会 心猿意马
+心旷神怡 心心相印 心直口快 心照不宣 人山人海 人定胜天 人才出众 人杰地灵 人尽其才 人云亦云
+先见之明 先声夺人 先入为主 先发制人 天长地久 天马行空 天南地北 天高云淡 天下无双 天真无邪
+天罗地网 天经地义 天衣无缝 天翻地覆 天涯海角 天旋地转 地大物博 地久天长 地灵人杰 山清水秀
+山穷水尽 山高水长 山盟海誓 山明水秀 水到渠成 水落石出 水乳交融 水泄不通 水涨船高 风和日丽
+风平浪静 风起云涌 风调雨顺 风吹草动 风花雪月 风雨同舟 风驰电掣 风卷残云 火树银花 火中取栗
+火上浇油 日新月异 日积月累 日理万机 日暮途穷 日久天长 月下老人 月明星稀 花好月圆 花团锦簇
+花枝招展 花言巧语 花红柳绿 开门见山 开卷有益 开天辟地 开诚布公 开花结果 见多识广 见义勇为
+见异思迁 见仁见智 见机行事 无中生有 无微不至 无独有偶 无与伦比 无边无际 无奇不有 无话不谈
+无所不能 不劳而获 不约而同 不翼而飞 不假思索 不耻下问 不慌不忙 不进则退 不期而遇 不可一世
+自力更生 自强不息 自食其果 自由自在 自相矛盾 自命不凡 大惊小怪 大器晚成 大公无私 大显身手
+大同小异 大快人心 大材小用 小心翼翼 小题大做 小鸟依人 小试牛刀 上行下效 上下一心 上善若水
+下笔成章 下不为例 中流砥柱 中规中矩 有备无患 有口皆碑 有条不紊 有目共睹 有始有终 有恃无恐
+成千上万 成人之美 成家立业 成群结队 万紫千红 万无一失 万众一心 万水千山 万事如意 万古长青
+千锤百炼 千军万马 千方百计 千变万化 千言万语 千姿百态 百发百中 百花齐放 百战百胜 百折不挠
+百感交集 十全十美 十拿九稳 行云流水 行尸走肉 行之有效 生龙活虎 生机勃勃 生死存亡 生花妙笔
+明知故犯 明察秋毫 明目张胆 明镜高悬 光阴似箭 光明磊落 光怪陆离 金玉良缘 金蝉脱壳 金碧辉煌
+金枝玉叶 玉石俱焚 玉树临风 石破天惊 木已成舟 马到成功 马不停蹄 马首是瞻 龙飞凤舞 龙争虎斗
+龙腾虎跃 龙马精神 虎头蛇尾 虎视眈眈 虎背熊腰 鸟语花香 鱼目混珠 鱼龙混杂 口若悬河 口是心非
+口蜜腹剑 手忙脚乱 手到擒来 手舞足蹈 手足无措 目不转睛 目瞪口呆 目中无人 目不暇接 力挽狂澜
+力不从心 事半功倍 事在人为 事与愿违 理所当然 理直气壮 道听途说 道貌岸然 文质彬彬 文思泉涌
+名副其实 名列前茅 名扬四海 声东击西 声名鹊起 声色俱厉 色彩斑斓 色厉内荏 情不自禁 情投意合
+情深意重 义不容辞 义正词严 家喻户晓 家常便饭 家破人亡 国泰民安 国色天香 安居乐业 安然无恙
+安分守己 乐不思蜀 乐此不疲 乐极生悲 头头是道 头重脚轻 身临其境 身不由己 身强力壮 面目全非
+面红耳赤 面不改色 高山流水 高瞻远瞩 高谈阔论 高枕无忧 长驱直入 长治久安 长年累月 远走高飞
+远见卓识 近水楼台 近在眼前 多才多艺 多此一举 少见多怪 少不更事 好事多磨 好高骛远 好逸恶劳
+美不胜收 美中不足 善始善终 善解人意 真相大白 真知灼见 知难而退 知己知彼 知书达理 言归于好
+言而有信 言简意赅 语重心长 语无伦次 说三道四 说一不二 走马观花 走投无路 飞黄腾达 飞沙走石
+飞蛾扑火 落叶归根 落花流水 落井下石 起死回生 来龙去脉 来日方长 去伪存真 出人意料 出神入化
+出类拔萃 出奇制胜 入木三分 入乡随俗 回光返照 回味无穷 转危为安 变化多端 变幻莫测 动人心弦
+静观其变 冷嘲热讽 冷眼旁观 热火朝天 春暖花开 春华秋实 春风得意 秋高气爽 秋色宜人 冬去春来
+东山再起 东张西望 东施效颦 西装革履 南辕北辙 南腔北调 白日做梦 白手起家 白纸黑字 黑白分明
+红颜薄命 红杏出墙 青山绿水 青梅竹马 绿树成荫 黄粱一梦 黄雀在后 紫气东来 云开见日 云淡风轻
+雨过天晴 雨后春笋 雪中送炭 雷电交加 江山如画 江郎才尽 河东狮吼 海阔天空 海枯石烂 海底捞针
+湖光山色 林林总总 草木皆兵 叶公好龙 果实累累 实事求是 苦尽甘来 苦口婆心 酸甜苦辣 音容笑貌
+乐善好施 歌舞升平 书香门第 画龙点睛 画蛇添足 琴瑟和鸣 棋逢对手 诗情画意 纸上谈兵
+  `;
+
+  function defaultList() {
+    var seen = Object.create(null);
+    var out = [];
+    DEFAULT_RAW.trim().split(/\s+/).forEach(function (w) {
+      w = w.trim();
+      if (!w || seen[w]) return;
+      seen[w] = 1;
+      out.push({ word: w, level: 1, meaning: '' });
+    });
+    return out;
+  }
+
+  function normalize(list) {
+    return (list || []).map(function (x) {
+      return {
+        word: String(x.word || '').trim(),
+        level: Number(x.level) === 2 || Number(x.level) === 3 ? Number(x.level) : 1,
+        meaning: String(x.meaning || '').trim()
+      };
+    }).filter(function (x) { return x.word; });
+  }
+
+  function validate(item, list, original) {
+    var word = String(item.word || '').trim();
+    if (!word) return '成语不能为空';
+    if (!CJK_RE.test(word)) return '只能包含汉字（不能有标点、数字、字母）';
+    if (word.length < 2) return '至少 2 个汉字';
+    if (word.length > 10) return '最多 10 个汉字';
+    var lv = Number(item.level);
+    if (lv !== 1 && lv !== 2 && lv !== 3) return '难度只能是 1 / 2 / 3';
+    var dup = (list || []).some(function (x) {
+      return x.word === word && x.word !== original;
+    });
+    if (dup) return '「' + word + '」已存在';
+    return '';
+  }
+
+  function load() {
+    var data = null;
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) data = JSON.parse(raw);
+    } catch (e) { data = null; }
+    if (data && Array.isArray(data.idioms) && data.idioms.length) {
+      return { idioms: normalize(data.idioms), source: 'storage', updatedAt: data.updatedAt || 0 };
+    }
+    return { idioms: defaultList(), source: 'default', updatedAt: 0 };
+  }
+
+  function save(idioms) {
+    var data = { version: SCHEMA_VERSION, updatedAt: Date.now(), idioms: normalize(idioms) };
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      return { ok: true, data: data };
+    } catch (e) {
+      return { ok: false, error: '保存失败：' + e.message + '（存储空间不足或浏览器禁用了本地存储）' };
+    }
+  }
+
+  function reset() {
+    try { localStorage.removeItem(STORAGE_KEY); } catch (e) { /* ignore */ }
+    return defaultList();
+  }
+
+  function buildIndex(idioms) {
+    var headMap = new Map(), tailMap = new Map(),
+        wordSet = new Set(), levelOf = new Map();
+    var i, it, w, h, t;
+
+    for (i = 0; i < idioms.length; i++) {
+      it = idioms[i];
+      w = it.word;
+      if (wordSet.has(w)) continue;
+      wordSet.add(w);
+      levelOf.set(w, it.level || 1);
+      h = w[0];
+      t = w[w.length - 1];
+      if (!headMap.has(h)) headMap.set(h, []);
+      headMap.get(h).push(w);
+      if (!tailMap.has(t)) tailMap.set(t, []);
+      tailMap.get(t).push(w);
+    }
+
+    var outDegree = new Map();
+    wordSet.forEach(function (w) {
+      var arr = headMap.get(w[w.length - 1]) || [];
+      var n = 0;
+      for (var k = 0; k < arr.length; k++) if (arr[k] !== w) n++;
+      outDegree.set(w, n);
+    });
+
+    return { headMap: headMap, tailMap: tailMap, wordSet: wordSet, levelOf: levelOf, outDegree: outDegree };
+  }
+
+  function parseImport(text, existing) {
+    var exist = new Set((existing || []).map(function (x) { return x.word; }));
+    var items = [], errors = [], seen = Object.create(null);
+
+    String(text || '').split(/\r?\n/).forEach(function (line, idx) {
+      var raw = line.trim();
+      if (!raw || raw.charAt(0) === '#') return;
+
+      var list = [];
+      if (raw.indexOf('|') >= 0 || raw.indexOf('\t') >= 0) {
+        var p = raw.split(/[|\t]/).map(function (s) { return s.trim(); });
+        if (p[0]) list.push({ word: p[0], level: Number(p[1]) || 1, meaning: p[2] || '', _line: idx + 1 });
+      } else {
+        raw.split(/[\s,，、;；]+/).forEach(function (w) {
+          if (w) list.push({ word: w, level: 1, meaning: '', _line: idx + 1 });
+        });
+      }
+
+      list.forEach(function (it) {
+        if (exist.has(it.word) || seen[it.word]) {
+          errors.push({ line: it._line, word: it.word, message: '词库中已存在，跳过' });
+          return;
+        }
+        var err = validate(it, []);
+        if (err) { errors.push({ line: it._line, word: it.word, message: err }); return; }
+        seen[it.word] = 1;
+        items.push({ word: it.word, level: it.level, meaning: it.meaning });
+      });
+    });
+
+    return { items: items, errors: errors };
+  }
+
+  function exportJSON(idioms) {
+    return JSON.stringify({ version: SCHEMA_VERSION, updatedAt: Date.now(), idioms: normalize(idioms) }, null, 2);
+  }
+
+  function exportText(idioms) {
+    return normalize(idioms).map(function (x) {
+      return (x.level === 1 && !x.meaning) ? x.word : x.word + '|' + x.level + '|' + x.meaning;
+    }).join('\n');
+  }
+
+  global.IdiomStore = {
+    STORAGE_KEY: STORAGE_KEY,
+    LEVEL_NAME: LEVEL_NAME,
+    defaultList: defaultList,
+    load: load,
+    save: save,
+    reset: reset,
+    buildIndex: buildIndex,
+    validate: validate,
+    parseImport: parseImport,
+    exportJSON: exportJSON,
+    exportText: exportText,
+    normalize: normalize
+  };
+})(window);
+
+/* =====================================================================
+   2. 游戏模块
+   ===================================================================== */
+(function () {
+  'use strict';
+
+  var $ = function (s) { return document.querySelector(s); };
+  var boardEl    = $('#board');
+  var promptEl   = $('#prompt');
+  var inputEl    = $('#wordInput');
+  var submitBtn  = $('#submitBtn');
+  var hintBtn    = $('#hintBtn');
+  var giveUpBtn  = $('#giveUpBtn');
+  var restartBtn = $('#restartBtn');
+  var roundEl    = $('#round');
+  var scoreEl    = $('#score');
+  var timerEl    = $('#timer');
+  var timerWrap  = $('#timerWrap');
+  var diffSel    = $('#difficulty');
+  var dictInfoEl = $('#dictInfo');
+
+  var TURN_SECONDS = 30;
+  var PLAYER_STEP = 10;
+  var HINT_COST = 5;
+
+  var IDIOMS = [];
+  var wordSet, headMap, tailMap, LEVEL_OF, OUT_DEGREE;
+
+  var state = {
+    used: new Set(),
+    score: 0,
+    round: 0,
+    lastChar: '',
+    playing: false,
+    timeLeft: 0,
+    timerId: null,
+    difficulty: 'normal',
+    pendingTurn: false
+  };
+
+  function isGameVisible() {
+    return !document.getElementById('view-game').hidden;
+  }
+
+  function hl(w) {
+    if (w.length < 2) return w;
+    return '<em class="edge">' + w[0] + '</em>' + w.slice(1, -1) +
+           '<em class="edge">' + w[w.length - 1] + '</em>';
+  }
+
+  function candidatesByChar(ch, used) {
+    return (headMap.get(ch) || []).filter(function (w) { return !used.has(w); });
+  }
+
+  function nextCandidates(word, used) {
+    return (headMap.get(word[word.length - 1]) || [])
+      .filter(function (w) { return w !== word && !used.has(w); });
+  }
+
+  function loadDict() {
+    var r = IdiomStore.load();
+    IDIOMS = r.idioms.map(function (x) { return x.word; });
+    var idx = IdiomStore.buildIndex(r.idioms);
+    wordSet = idx.wordSet;
+    headMap = idx.headMap;
+    tailMap = idx.tailMap;
+    LEVEL_OF = idx.levelOf;
+    OUT_DEGREE = idx.outDegree;
+    dictInfoEl.textContent = (r.source === 'storage' ? '本地' : '内置') + ' ' + IDIOMS.length + ' 词';
+  }
+
+  function addMsg(type, html) {
+    var div = document.createElement('div');
+    div.className = 'msg ' + type;
+    div.innerHTML = html;
+    boardEl.appendChild(div);
+    boardEl.scrollTop = boardEl.scrollHeight;
+    return div;
+  }
+
+  function updateStats() {
+    roundEl.textContent = state.round;
+    scoreEl.textContent = state.score;
+  }
+
+  function renderTimer() {
+    timerEl.textContent = state.timeLeft;
+    timerWrap.classList.toggle('warn', state.timeLeft <= 10);
+  }
+
+  var flashTimer = null;
+  function flash(text, ok) {
+    promptEl.innerHTML = '<span class="' + (ok ? 'ok' : 'err') + '">' + text + '</span>';
+    clearTimeout(flashTimer);
+    flashTimer = setTimeout(updatePrompt, 1800);
+  }
+
+  function updatePrompt(custom) {
+    if (!state.playing) return;
+    if (custom) { promptEl.textContent = custom; return; }
+    var n = candidatesByChar(state.lastChar, state.used).length;
+    promptEl.innerHTML =
+      '请接以 <b>' + state.lastChar + '</b> 开头的成语 ' +
+      '<span style="opacity:.55;font-size:12px;">（词库中还有 ' + n + ' 个可选）</span>';
+  }
+
+  function tickFn() {
+    if (!state.playing) return;
+    state.timeLeft--;
+    renderTimer();
+    if (state.timeLeft <= 0) {
+      clearInterval(state.timerId);
+      state.timerId = null;
+      endGame('timeout');
+    }
+  }
+
+  function startTimer(sec) {
+    clearInterval(state.timerId);
+    state.timeLeft = sec;
+    state.pendingTurn = false;
+    renderTimer();
+    state.timerId = setInterval(tickFn, 1000);
+  }
+
+  function pauseTimer() {
+    if (state.timerId) {
+      clearInterval(state.timerId);
+      state.timerId = null;
+    }
+  }
+
+  function resumeTimer() {
+    if (!state.timerId && state.playing && state.timeLeft > 0) {
+      state.timerId = setInterval(tickFn, 1000);
+    }
+  }
+
+  function pickStart() {
+    var good = IDIOMS.filter(function (w) {
+      if ((LEVEL_OF.get(w) || 1) > 2) return false;
+      var t = w[w.length - 1];
+      return (headMap.get(t) || []).some(function (x) { return x !== w; });
+    });
+    var pool = good.length ? good : IDIOMS;
+    return pool[Math.floor(Math.random() * pool.length)];
+  }
+
+  function pickAI(char) {
+    var cands = candidatesByChar(char, state.used);
+    if (!cands.length) return null;
+
+    var scored = cands.map(function (w) {
+      return { w: w, n: nextCandidates(w, state.used).length, lv: LEVEL_OF.get(w) || 1 };
+    });
+
+    if (state.difficulty === 'hard') {
+      var alive = scored.filter(function (x) { return x.n > 0; });
+      var pool = alive.length ? alive : scored;
+      pool.sort(function (a, b) { return (a.n - b.n) || (b.lv - a.lv); });
+      return pool[0].w;
+    }
+    if (state.difficulty === 'easy') {
+      scored.sort(function (a, b) { return (b.n - a.n) || (a.lv - b.lv); });
+      return scored[Math.floor(Math.random() * Math.min(3, scored.length))].w;
+    }
+    var alive2 = scored.filter(function (x) { return x.n > 0; });
+    var pool2 = alive2.length ? alive2 : scored;
+    return pool2[Math.floor(Math.random() * pool2.length)].w;
+  }
+
+  function playerTurn() {
+    if (!state.playing) return;
+    inputEl.disabled = false;
+    inputEl.focus();
+    updatePrompt();
+    if (isGameVisible()) {
+      startTimer(TURN_SECONDS);
+    } else {
+      state.pendingTurn = true;
+    }
+  }
+
+  function validateWord(word) {
+    if (!/^[\u4e00-\u9fa5]+$/.test(word)) return '只能输入汉字';
+    if (word.length < 2) return '至少输入两个字的成语';
+    if (word.length > 10) return '成语太长了';
+    if (!wordSet.has(word)) return '「' + word + '」暂未收录在本局词库中';
+    if (state.used.has(word)) return '「' + word + '」已经用过啦';
+    if (word[0] !== state.lastChar) return '要以「' + state.lastChar + '」字开头哦';
+    return '';
+  }
+
+  function submit() {
+    if (!state.playing) return;
+    var word = inputEl.value.trim().replace(/[\s，。、,.!?！？"'“”‘’]/g, '');
+    if (!word) { flash('请先输入成语'); return; }
+
+    var err = validateWord(word);
+    if (err) { flash(err); return; }
+
+    clearInterval(state.timerId);
+    state.timerId = null;
+    state.used.add(word);
+    state.round++;
+    state.score += PLAYER_STEP;
+    state.lastChar = word[word.length - 1];
+    inputEl.value = '';
+    inputEl.disabled = true;
+    inputEl.classList.remove('filled');
+    addMsg('player', '<span class="tag">你</span><span class="word">' + hl(word) + '</span>');
+    updateStats();
+
+    aiTurn();
+  }
+
+  function aiTurn() {
+    updatePrompt('AI 正在思考…');
+    var delay = 500 + Math.random() * 500;
+    setTimeout(function () {
+      if (!state.playing) return;
+      var word = pickAI(state.lastChar);
+      if (!word) { endGame('player-win'); return; }
+      state.used.add(word);
+      state.round++;
+      state.lastChar = word[word.length - 1];
+      addMsg('ai', '<span class="tag">AI</span><span class="word">' + hl(word) + '</span>');
+      updateStats();
+      playerTurn();
+    }, delay);
+  }
+
+  /* ---------- 提示：不限次数，每次扣分并列出全部可接成语 ---------- */
+  function hint() {
+    if (!state.playing) return;
+
+    var cands = candidatesByChar(state.lastChar, state.used);
+    if (!cands.length) { flash('词库里没有能接的成语了…'); return; }
+
+    state.score = Math.max(0, state.score - HINT_COST);
+    updateStats();
+
+    // 按难度排序：常用 → 一般 → 生僻，同难度按拼音
+    cands.sort(function (a, b) {
+      var la = LEVEL_OF.get(a) || 1, lb = LEVEL_OF.get(b) || 1;
+      return la - lb || a.localeCompare(b, 'zh-CN');
+    });
+
+    var items = cands.map(function (w) {
+      var lv = LEVEL_OF.get(w) || 1;
+      var nextN = nextCandidates(w, state.used).length;
+      var dead = nextN === 0 ? '<span class="badge dead" title="此词尾字后无词可接">死路</span>' : '';
+      return '<span class="hintItem lv' + lv + '" data-word="' + w + '" title="' +
+             (IdiomStore.LEVEL_NAME[lv] || '') + ' · 后续可接 ' + nextN + ' 个 · 点击填入输入框">' +
+             w + dead + '</span>';
+    }).join('');
+
+    addMsg('system hintBlock',
+      '<div class="hintHead">💡 以「<b>' + state.lastChar + '</b>」开头的可用成语共 ' +
+      cands.length + ' 个（-' + HINT_COST + ' 分）' +
+      ' <span class="tip">· 点击任意成语可自动填入输入框</span></div>' +
+      '<div class="hintList">' + items + '</div>');
+
+    flash('💡 已列出 ' + cands.length + ' 个候选（-' + HINT_COST + ' 分）', true);
+  }
+
+  /* ---------- 点击提示列表中的成语 → 填入输入框 ---------- */
+  boardEl.addEventListener('click', function (e) {
+    var item = e.target.closest('.hintItem');
+    if (!item) return;
+    if (!state.playing || inputEl.disabled) return;
+
+    var word = item.dataset.word;
+    if (!word) return;
+
+    inputEl.value = word;
+    inputEl.focus();
+    try { inputEl.setSelectionRange(word.length, word.length); } catch (err) { /* ignore */ }
+
+    // 视觉反馈：输入框短暂高亮
+    inputEl.classList.add('filled');
+    clearTimeout(inputEl._filledT);
+    inputEl._filledT = setTimeout(function () {
+      inputEl.classList.remove('filled');
+    }, 1500);
+
+    flash('已填入「' + word + '」，按回车或点「接龙」提交', true);
+  });
+
+  function endGame(reason) {
+    if (!state.playing) return;
+    state.playing = false;
+    pauseTimer();
+    timerWrap.classList.remove('warn');
+
+    inputEl.disabled = true;
+    submitBtn.hidden = true;
+    hintBtn.hidden = true;
+    giveUpBtn.hidden = true;
+    restartBtn.hidden = false;
+
+    var table = {
+      'player-win': ['🎉', 'AI 接不上了，你赢了！'],
+      'giveup':     ['😅', '你认输了，AI 获胜。'],
+      'timeout':    ['⏰', '时间到，AI 获胜。']
+    };
+    var pair = table[reason] || ['🏁', '本局结束'];
+
+    var best = 0;
+    try {
+      best = Number(localStorage.getItem('idiom_best') || 0);
+      if (state.score > best) { best = state.score; localStorage.setItem('idiom_best', best); }
+    } catch (e) { /* ignore */ }
+
+    addMsg('system result',
+      pair[0] + ' ' + pair[1] + '<br>共接 ' + state.round + ' 步 · 本局得分 <b>' +
+      state.score + '</b> · 历史最高 ' + best);
+
+    promptEl.textContent = '点击「再来一局」重新开始';
+  }
+
+  function start() {
+    pauseTimer();
+    state.used = new Set();
+    state.score = 0;
+    state.round = 0;
+    state.playing = true;
+    state.pendingTurn = false;
+    state.difficulty = diffSel.value;
+
+    loadDict();
+
+    boardEl.innerHTML = '';
+    inputEl.value = '';
+    inputEl.disabled = false;
+    inputEl.classList.remove('filled');
+    submitBtn.hidden = false;
+    submitBtn.textContent = '接龙';
+    submitBtn.disabled = false;
+    hintBtn.hidden = false;
+    hintBtn.disabled = false;
+    giveUpBtn.hidden = false;
+    giveUpBtn.disabled = false;
+    restartBtn.hidden = true;
+    timerWrap.classList.remove('warn');
+    updateStats();
+
+    var startWord = pickStart();
+    state.used.add(startWord);
+    state.lastChar = startWord[startWord.length - 1];
+
+    addMsg('system',
+      '本局起始成语：<span class="word" style="font-size:17px">' + hl(startWord) + '</span>');
+    playerTurn();
+  }
+
+  /* ---- 事件绑定 ---- */
+  submitBtn.addEventListener('click', function () {
+    if (!state.playing) start();
+    else submit();
+  });
+  hintBtn.addEventListener('click', hint);
+  giveUpBtn.addEventListener('click', function () { endGame('giveup'); });
+  restartBtn.addEventListener('click', start);
+  diffSel.addEventListener('change', function () { state.difficulty = diffSel.value; });
+
+  inputEl.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && !e.isComposing) {
+      e.preventDefault();
+      submit();
+    }
+  });
+
+  /* ---- 初始状态 ---- */
+  loadDict();
+  submitBtn.textContent = '开始';
+  submitBtn.disabled = false;
+  inputEl.disabled = true;
+  hintBtn.disabled = true;
+  giveUpBtn.disabled = true;
+  restartBtn.hidden = true;
+
+  /* ---- 暴露给视图切换 ---- */
+  window.Game = {
+    pause: pauseTimer,
+    resume: function () {
+      if (!state.playing) return;
+      if (state.pendingTurn) {
+        state.pendingTurn = false;
+        startTimer(TURN_SECONDS);
+      } else if (!state.timerId && !inputEl.disabled) {
+        resumeTimer();
+      }
+    }
+  };
+})();
+
+/* =====================================================================
+   3. 维护模块
+   ===================================================================== */
+(function () {
+  'use strict';
+
+  var LEVEL_NAME = IdiomStore.LEVEL_NAME;
+  var PAGE_SIZE = 50;
+
+  var all = [];
+  var view = [];
+  var INDEX = null;
+  var page = 1;
+  var editingWord = null;
+  var pendingImport = [];
+  var exportFmt = 'json';
+
+  var $ = function (s) { return document.querySelector(s); };
+  var tbody = $('#tbody');
+  var toastEl = $('#toast');
+
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  function toast(msg, type) {
+    toastEl.textContent = msg;
+    toastEl.className = 'toast show ' + (type || '');
+    clearTimeout(toastEl._t);
+    toastEl._t = setTimeout(function () { toastEl.className = 'toast'; }, 2200);
+  }
+
+  function openModal(id) { document.getElementById(id).hidden = false; }
+  function closeModal(id) { document.getElementById(id).hidden = true; }
+
+  function load() {
+    var r = IdiomStore.load();
+    all = r.idioms;
+    setSourceTag(r.source);
+  }
+
+  function setSourceTag(src) {
+    $('#sourceTag').textContent =
+      (src === 'storage' ? '本地词库 · ' : '内置默认词库 · ') + all.length + ' 条';
+  }
+
+  function rebuildIndex() { INDEX = IdiomStore.buildIndex(all); }
+
+  function persist() {
+    var r = IdiomStore.save(all);
+    if (!r.ok) { toast(r.error, 'err'); return false; }
+    setSourceTag('storage');
+    return true;
+  }
+
+  function renderStats() {
+    var dead = 0;
+    INDEX.outDegree.forEach(function (n) { if (n === 0) dead++; });
+    var cnt = { 1: 0, 2: 0, 3: 0 };
+    all.forEach(function (x) { cnt[x.level] = (cnt[x.level] || 0) + 1; });
+    var headKinds = new Set(all.map(function (x) { return x.word[0]; })).size;
+
+    $('#stats').innerHTML =
+      card(all.length, '总词条') +
+      card(cnt[1], '常用') +
+      card(cnt[2], '一般') +
+      card(cnt[3], '生僻') +
+      card(dead, '死路词') +
+      card(headKinds, '首字种类');
+  }
+  function card(n, label) {
+    return '<div class="stat"><b>' + n + '</b><span>' + label + '</span></div>';
+  }
+
+  function applyFilter() {
+    var q = $('#search').value.trim();
+    var lv = Number($('#levelFilter').value);
+    var sort = $('#sortBy').value;
+
+    var list = all.slice();
+    if (q) list = list.filter(function (x) { return x.word.indexOf(q) >= 0; });
+    if (lv) list = list.filter(function (x) { return x.level === lv; });
+
+    if (sort === 'word') {
+      list.sort(function (a, b) { return a.word.localeCompare(b.word, 'zh-CN'); });
+    } else if (sort === 'level') {
+      list.sort(function (a, b) {
+        return a.level - b.level || a.word.localeCompare(b.word, 'zh-CN');
+      });
+    } else if (sort === 'tail') {
+      list.sort(function (a, b) {
+        return a.word.slice(-1).localeCompare(b.word.slice(-1), 'zh-CN') ||
+               a.word.localeCompare(b.word, 'zh-CN');
+      });
+    }
+
+    view = list;
+    var maxPage = Math.max(1, Math.ceil(view.length / PAGE_SIZE));
+    if (page > maxPage) page = maxPage;
+    renderTable();
+  }
+
+  function renderTable() {
+    var start = (page - 1) * PAGE_SIZE;
+    var rows = view.slice(start, start + PAGE_SIZE);
+    var html = [];
+
+    rows.forEach(function (it, i) {
+      var w = it.word;
+      var dead = (INDEX.outDegree.get(w) || 0) === 0;
+      var hlWord = '<em class="edge">' + esc(w[0]) + '</em>' +
+                   esc(w.slice(1, -1)) +
+                   '<em class="edge">' + esc(w[w.length - 1]) + '</em>';
+      html.push(
+        '<tr>' +
+          '<td class="muted">' + (start + i + 1) + '</td>' +
+          '<td class="wordCell">' + hlWord +
+            (dead ? ' <span class="badge dead" title="尾字后已无成语可接">死路</span>' : '') + '</td>' +
+          '<td>' + esc(w[0]) + '</td>' +
+          '<td>' + esc(w[w.length - 1]) + '</td>' +
+          '<td><span class="lv lv' + it.level + '">' + (LEVEL_NAME[it.level] || it.level) + '</span></td>' +
+          '<td class="meaning" title="' + esc(it.meaning || '') + '">' + esc(it.meaning || '') + '</td>' +
+          '<td>' +
+            '<button class="mini" data-act="edit" data-w="' + esc(w) + '">编辑</button> ' +
+            '<button class="mini danger" data-act="del" data-w="' + esc(w) + '">删除</button>' +
+          '</td>' +
+        '</tr>'
+      );
+    });
+
+    tbody.innerHTML = html.join('') ||
+      '<tr><td colspan="7" class="empty">没有匹配的词条</td></tr>';
+
+    var maxPage = Math.max(1, Math.ceil(view.length / PAGE_SIZE));
+    $('#pageInfo').textContent = '第 ' + page + ' / ' + maxPage + ' 页 · 共 ' + view.length + ' 条';
+    $('#prevBtn').disabled = page <= 1;
+    $('#nextBtn').disabled = page >= maxPage;
+  }
+
+  function openEdit(word) {
+    editingWord = word || null;
+    var item = word
+      ? all.filter(function (x) { return x.word === word; })[0]
+      : { word: '', level: 1, meaning: '' };
+    if (!item) return;
+    $('#editTitle').textContent = word ? '编辑成语' : '新增成语';
+    $('#fWord').value = item.word;
+    $('#fLevel').value = String(item.level || 1);
+    $('#fMeaning').value = item.meaning || '';
+    $('#editErr').textContent = '';
+    openModal('editModal');
+    setTimeout(function () { $('#fWord').focus(); }, 30);
+  }
+
+  function saveEdit() {
+    var item = {
+      word: $('#fWord').value.trim(),
+      level: Number($('#fLevel').value),
+      meaning: $('#fMeaning').value.trim()
+    };
+    var err = IdiomStore.validate(item, all, editingWord || undefined);
+    if (err) { $('#editErr').textContent = err; return; }
+
+    if (editingWord) {
+      var i = all.findIndex(function (x) { return x.word === editingWord; });
+      if (i >= 0) all[i] = item; else all.push(item);
+    } else {
+      all.push(item);
+    }
+    if (!persist()) return;
+
+    rebuildIndex();
+    renderStats();
+    applyFilter();
+    closeModal('editModal');
+    toast(editingWord ? '已保存修改' : '已新增「' + item.word + '」', 'ok');
+  }
+
+  function doDelete(word) {
+    if (!confirm('确定删除「' + word + '」？')) return;
+    all = all.filter(function (x) { return x.word !== word; });
+    if (!persist()) return;
+    rebuildIndex();
+    renderStats();
+    applyFilter();
+    toast('已删除「' + word + '」', 'ok');
+  }
+
+  function previewImport() {
+    var r = IdiomStore.parseImport($('#importText').value, all);
+    pendingImport = r.items;
+
+    var html = '';
+    if (r.items.length) html += '<div class="ok">可导入 ' + r.items.length + ' 条</div>';
+    if (r.errors.length) {
+      html += '<div class="bad">跳过 ' + r.errors.length + ' 条：</div><ul>';
+      r.errors.slice(0, 20).forEach(function (e) {
+        html += '<li>第 ' + e.line + ' 行「' + esc(e.word) + '」：' + esc(e.message) + '</li>';
+      });
+      if (r.errors.length > 20) html += '<li>…还有 ' + (r.errors.length - 20) + ' 条未显示</li>';
+      html += '</ul>';
+    }
+    $('#importErr').innerHTML = html || '<div class="bad">没有解析到有效词条</div>';
+    $('#importConfirmBtn').disabled = r.items.length === 0;
+  }
+
+  function confirmImport() {
+    if (!pendingImport.length) return;
+    all = all.concat(pendingImport);
+    if (!persist()) return;
+
+    rebuildIndex();
+    renderStats();
+    applyFilter();
+    closeModal('importModal');
+    toast('已导入 ' + pendingImport.length + ' 条', 'ok');
+
+    pendingImport = [];
+    $('#importText').value = '';
+    $('#importErr').innerHTML = '';
+    $('#importConfirmBtn').disabled = true;
+  }
+
+  function renderExport() {
+    $('#exportText').value = exportFmt === 'json'
+      ? IdiomStore.exportJSON(all)
+      : IdiomStore.exportText(all);
+  }
+
+  function openExport() {
+    renderExport();
+    openModal('exportModal');
+  }
+
+  function fallbackCopy(ta) {
+    ta.select();
+    try { document.execCommand('copy'); toast('已复制', 'ok'); }
+    catch (e) { toast('复制失败，请手动选择复制', 'err'); }
+  }
+
+  function copyExport() {
+    var ta = $('#exportText');
+    var text = ta.value;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () {
+        toast('已复制到剪贴板', 'ok');
+      }, function () { fallbackCopy(ta); });
+    } else {
+      fallbackCopy(ta);
+    }
+  }
+
+  function downloadExport() {
+    var text = $('#exportText').value;
+    var ext = exportFmt === 'json' ? 'json' : 'txt';
+    var blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'idioms-' + new Date().toISOString().slice(0, 10) + '.' + ext;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+  }
+
+  function doReset() {
+    if (!confirm('将清空本地所有修改，恢复为内置默认词库。确定吗？')) return;
+    all = IdiomStore.reset();
+    setSourceTag('default');
+    rebuildIndex();
+    renderStats();
+    applyFilter();
+    toast('已恢复默认词库', 'ok');
+  }
+
+  function refreshAdmin() {
+    load();
+    rebuildIndex();
+    renderStats();
+    applyFilter();
+  }
+
+  function bindEvents() {
+    tbody.addEventListener('click', function (e) {
+      var btn = e.target.closest('button[data-act]');
+      if (!btn) return;
+      var w = btn.dataset.w;
+      if (btn.dataset.act === 'edit') openEdit(w);
+      else if (btn.dataset.act === 'del') doDelete(w);
+    });
+
+    $('#search').addEventListener('input', function () { page = 1; applyFilter(); });
+    $('#levelFilter').addEventListener('change', function () { page = 1; applyFilter(); });
+    $('#sortBy').addEventListener('change', function () { page = 1; applyFilter(); });
+
+    $('#addBtn').addEventListener('click', function () { openEdit(null); });
+    $('#importBtn').addEventListener('click', function () {
+      $('#importErr').innerHTML = '';
+      $('#importConfirmBtn').disabled = true;
+      pendingImport = [];
+      openModal('importModal');
+    });
+    $('#exportBtn').addEventListener('click', openExport);
+    $('#resetBtn').addEventListener('click', doReset);
+
+    $('#prevBtn').addEventListener('click', function () {
+      if (page > 1) { page--; renderTable(); }
+    });
+    $('#nextBtn').addEventListener('click', function () {
+      var maxPage = Math.max(1, Math.ceil(view.length / PAGE_SIZE));
+      if (page < maxPage) { page++; renderTable(); }
+    });
+
+    $('#editSaveBtn').addEventListener('click', saveEdit);
+    $('#fWord').addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); saveEdit(); }
+    });
+
+    $('#importPreviewBtn').addEventListener('click', previewImport);
+    $('#importConfirmBtn').addEventListener('click', confirmImport);
+
+    $('#copyBtn').addEventListener('click', copyExport);
+    $('#downloadBtn').addEventListener('click', downloadExport);
+
+    document.querySelectorAll('.tab').forEach(function (t) {
+      t.addEventListener('click', function () {
+        document.querySelectorAll('.tab').forEach(function (x) { x.classList.remove('active'); });
+        t.classList.add('active');
+        exportFmt = t.dataset.fmt;
+        renderExport();
+      });
+    });
+
+    document.querySelectorAll('[data-close]').forEach(function (b) {
+      b.addEventListener('click', function () { closeModal(b.dataset.close); });
+    });
+    document.querySelectorAll('.modal').forEach(function (m) {
+      m.addEventListener('click', function (e) {
+        if (e.target === m) m.hidden = true;
+      });
+    });
+  }
+
+  load();
+  rebuildIndex();
+  renderStats();
+  applyFilter();
+  bindEvents();
+
+  window.Admin = { refresh: refreshAdmin };
+})();
+
+/* =====================================================================
+   4. 视图切换
+   ===================================================================== */
+(function () {
+  'use strict';
+
+  var views = {
+    game: document.getElementById('view-game'),
+    admin: document.getElementById('view-admin')
+  };
+  var btns = document.querySelectorAll('.nav button');
+  var current = 'game';
+
+  function switchTo(name) {
+    if (name === current) return;
+    if (current === 'game' && window.Game) window.Game.pause();
+    current = name;
+
+    Object.keys(views).forEach(function (k) {
+      views[k].hidden = (k !== name);
+    });
+    btns.forEach(function (b) {
+      b.classList.toggle('active', b.dataset.view === name);
+    });
+
+    if (name === 'game' && window.Game) window.Game.resume();
+    if (name === 'admin' && window.Admin) window.Admin.refresh();
+  }
+
+  btns.forEach(function (b) {
+    b.addEventListener('click', function () { switchTo(b.dataset.view); });
+  });
+})();
+</script>
+</body>
+</html>
